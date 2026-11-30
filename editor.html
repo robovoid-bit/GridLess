@@ -1,0 +1,857 @@
+      <div class="panel-title">
+        <span>World Outliner</span>
+        <span id="actorCount">0</span>
+      </div>
+      <div class="panel-scroll">
+        <ul class="outliner-list" id="outlinerList"></ul>
+      </div>
+    </div>
+
+    <!-- CENTER VIEWPORT -->
+    <div class="viewport-wrap" id="viewportWrap">
+      <canvas id="viewportCanvas"></canvas>
+
+      <div class="viewport-hud-top">
+        <div class="hud-box">
+          <span>View Culling:</span>
+          <strong id="cullStats" style="color: var(--green);">0 / 0 Rendered</strong>
+        </div>
+
+        <div class="hud-box">
+          <span>Perf:</span>
+          <select id="perfPreset" onchange="applyPerfPreset()" style="width: auto; padding: 2px 5px;">
+            <option value="chromebook" selected>Chromebook Boost</option>
+            <option value="balanced">Balanced</option>
+            <option value="ultra">Ultra</option>
+          </select>
+          <span>Dist:</span>
+          <input type="number" id="viewDistanceInput" value="120" min="20" max="1000" style="width: 52px; padding: 2px 4px;" />
+        </div>
+      </div>
+
+      <div class="viewport-hud-bottom" id="viewportHint">
+        EDITOR: Click Select • Right-Drag Orbit • Scroll Zoom • W/E/R Gizmos • Del Remove
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: DETAILS & EVENTS -->
+    <div class="panel panel-right">
+      <div class="panel-title">Details & Game Rules</div>
+      <div class="panel-scroll">
+
+        <div class="prop-group">
+          <span class="prop-label">World & Camera Mode</span>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
+            <div>
+              <span style="font-size:0.7rem; color:var(--text-muted);">Sky Color</span>
+              <input type="color" id="skyColorInput" value="#121926" onchange="updateWorldSettings()" />
+            </div>
+            <div>
+              <span style="font-size:0.7rem; color:var(--text-muted);">Player View</span>
+              <select id="cameraModeSelect">
+                <option value="third">3rd Person</option>
+                <option value="first">1st Person</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="inspectorEmpty" style="color: var(--text-muted); font-size: 0.8rem; padding: 10px 0;">
+          Click any 3D object in the viewport or Outliner to edit its Transform, Color, Collision, or Trigger Rules.
+        </div>
+
+        <div id="inspectorPanel" style="display: none;">
+          <div class="prop-group">
+            <span class="prop-label">Actor Name</span>
+            <input type="text" id="propName" oninput="updateSelectedFromUI()" />
+          </div>
+
+          <div class="prop-group">
+            <span class="prop-label">Location (X, Y, Z)</span>
+            <div class="vec3-row">
+              <input type="number" step="0.5" id="posX" oninput="updateSelectedFromUI()" />
+              <input type="number" step="0.5" id="posY" oninput="updateSelectedFromUI()" />
+              <input type="number" step="0.5" id="posZ" oninput="updateSelectedFromUI()" />
+            </div>
+
+            <span class="prop-label">Rotation Degrees (X, Y, Z)</span>
+            <div class="vec3-row">
+              <input type="number" step="15" id="rotX" oninput="updateSelectedFromUI()" />
+              <input type="number" step="15" id="rotY" oninput="updateSelectedFromUI()" />
+              <input type="number" step="15" id="rotZ" oninput="updateSelectedFromUI()" />
+            </div>
+
+            <span class="prop-label">Scale (X, Y, Z)</span>
+            <div class="vec3-row">
+              <input type="number" step="0.25" id="sclX" oninput="updateSelectedFromUI()" />
+              <input type="number" step="0.25" id="sclY" oninput="updateSelectedFromUI()" />
+              <input type="number" step="0.25" id="sclZ" oninput="updateSelectedFromUI()" />
+            </div>
+          </div>
+
+          <div class="prop-group">
+            <span class="prop-label">Material & Physics</span>
+            <input type="color" id="propColor" oninput="updateSelectedFromUI()" />
+            <label class="checkbox-row">
+              <input type="checkbox" id="propSolid" checked onchange="updateSelectedFromUI()" />
+              Solid Collision (Player stands on / collides)
+            </label>
+          </div>
+
+          <div class="prop-group">
+            <span class="prop-label">Events (When Player Touches)</span>
+            <select id="propTrigger" onchange="updateSelectedFromUI()">
+              <option value="none">None (Normal Object)</option>
+              <option value="win">Win Level / Show Victory</option>
+              <option value="respawn">Hazard (Respawn Player)</option>
+              <option value="bounce">Jump Pad (Launch Up)</option>
+              <option value="coin">Collectible (+10 Score & Hide)</option>
+            </select>
+          </div>
+
+          <button class="btn btn-stop" style="width: 100%; justify-content: center;" onclick="deleteSelectedActor()">🗑️ DELETE ACTOR</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT / PUBLISH MODAL -->
+  <div class="modal-bg" id="publishModal">
+    <div class="modal-card">
+      <h3>Export Standalone Game (.HTML)</h3>
+      <p>Bundles your 3D map, Chromebook view-culling engine, lighting, and game rules into a single self-contained file ready for GitHub, Gmail, or Google Forms.</p>
+
+      <div class="modal-field">
+        <span class="prop-label">Game Title</span>
+        <input type="text" id="exportTitle" value="My Gridless 3D Game" />
+      </div>
+      <div class="modal-field">
+        <span class="prop-label">Creator Name</span>
+        <input type="text" id="exportAuthor" value="Creator" />
+      </div>
+      <div class="modal-field">
+        <span class="prop-label">Description</span>
+        <input type="text" id="exportDesc" value="A 3D game built with Gridless Engine." />
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 1rem;">
+        <button class="btn btn-accent" style="justify-content: center; padding: 8px;" onclick="downloadStandaloneHTML()">⬇️ DOWNLOAD STANDALONE .HTML FILE</button>
+        <a href="mailto:your-email@://gmail.com." class="btn" style="justify-content: center;">✉️ OPEN GMAIL TO SEND FILE</a>
+        <button class="btn" style="justify-content: center;" onclick="closePublishModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    // --- 1. CORE ENGINE & RENDERER SETUP ---
+    const canvas = document.getElementById('viewportCanvas');
+    const wrap = document.getElementById('viewportWrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25)); // Chromebook friendly default
+    renderer.shadowMap.enabled = false;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#121926');
+    scene.fog = new THREE.Fog('#121926', 60, 140);
+
+    const camera = new THREE.PerspectiveCamera(65, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
+    camera.position.set(14, 12, 18);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x222834, 1.1);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    dirLight.position.set(25, 45, 20);
+    scene.add(dirLight);
+
+    // Editor Grid & Base Floor
+    const gridHelper = new THREE.GridHelper(200, 100, 0x2d3748, 0x1a202c);
+    scene.add(gridHelper);
+
+    // --- 2. ORBIT & UEFN TRANSFORM GIZMOS ---
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.08;
+    orbit.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+
+    const gizmo = new TransformControls(camera, renderer.domElement);
+    gizmo.addEventListener('dragging-changed', (e) => {
+      orbit.enabled = !e.value;
+      if (!e.value && selectedActor) {
+        syncInspectorFromActor(selectedActor);
+        triggerAutoSave();
+      }
+    });
+    gizmo.addEventListener('change', () => {
+      if (selectedActor) syncInspectorFromActor(selectedActor);
+    });
+    scene.add(gizmo);
+
+    // --- 3. STATE & ACTOR REGISTRY ---
+    window.actors = [];
+    let selectedActor = null;
+    let isPlaying = false;
+    let folderHandle = null;
+    let saveTimeout = null;
+
+    // Performance & Frustum Culling Helpers
+    const frustum = new THREE.Frustum();
+    const projScreenMatrix = new THREE.Matrix4();
+    const boundingSphere = new THREE.Sphere();
+
+    // --- 4. SPAWN PRIMITIVES & IMPORT 3D MODELS ---
+    window.spawnPrimitive = function(type, customData = null) {
+      let mesh;
+      const color = customData?.color || (type === 'goal' ? '#10b981' : type === 'light' ? '#f59e0b' : '#3b82f6');
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1 });
+
+      if (type === 'box') {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+      } else if (type === 'ramp') {
+        const shape = new THREE.Shape();
+        shape.moveTo(-1, -1); shape.lineTo(1, -1); shape.lineTo(1, 1); shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false });
+        geo.center();
+        mesh = new THREE.Mesh(geo, mat);
+      } else if (type === 'sphere') {
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 16), mat);
+      } else if (type === 'cylinder') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2, 20), mat);
+      } else if (type === 'goal') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.3, 24), mat);
+      } else if (type === 'light') {
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshBasicMaterial({ color: '#fde047' }));
+        const ptLight = new THREE.PointLight(color, 4, 25);
+        mesh.add(ptLight);
+      }
+
+      const actor = {
+        id: customData?.id || 'actor_' + Math.random().toString(36).slice(2, 8),
+        name: customData?.name || `${type.toUpperCase()}_${window.actors.length + 1}`,
+        type,
+        color,
+        solid: customData?.solid !== undefined ? customData.solid : (type !== 'light'),
+        trigger: customData?.trigger || (type === 'goal' ? 'win' : 'none'),
+        modelData: customData?.modelData || null,
+        mesh
+      };
+
+      if (customData) {
+        mesh.position.set(...customData.pos);
+        mesh.rotation.set(...customData.rot);
+        mesh.scale.set(...customData.scl);
+      } else {
+        mesh.position.set(0, type === 'goal' ? 0.15 : 1, 0);
+      }
+
+      mesh.userData.actor = actor;
+      scene.add(mesh);
+      window.actors.push(actor);
+      refreshOutliner();
+      selectActor(actor);
+      triggerAutoSave();
+      return actor;
+    };
+
+    window.handleModelUpload = async function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const base64Data = e.target.result;
+        loadExternalModel(file.name, ext, base64Data, null);
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
+    function loadExternalModel(fileName, ext, base64Data, customData) {
+      const color = customData?.color || '#94a3b8';
+      const applySetup = (rootObj) => {
+        const actor = {
+          id: customData?.id || 'model_' + Math.random().toString(36).slice(2, 8),
+          name: customData?.name || fileName.replace(/\.[^/.]+$/, ''),
+          type: 'model_' + ext,
+          color,
+          solid: customData?.solid !== undefined ? customData.solid : true,
+          trigger: customData?.trigger || 'none',
+          modelData: { ext, base64: base64Data, fileName },
+          mesh: rootObj
+        };
+
+        if (customData) {
+          rootObj.position.set(...customData.pos);
+          rootObj.rotation.set(...customData.rot);
+          rootObj.scale.set(...customData.scl);
+        } else {
+          rootObj.position.set(0, 1, 0);
+        }
+
+        rootObj.traverse((child) => {
+          child.userData.actor = actor;
+          if (child.isMesh && ext === 'stl') {
+            child.material = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+          }
+        });
+        rootObj.userData.actor = actor;
+
+        scene.add(rootObj);
+        window.actors.push(actor);
+        refreshOutliner();
+        if (!customData) selectActor(actor);
+        triggerAutoSave();
+      };
+
+      if (ext === 'stl') {
+        const loader = new STLLoader();
+        loader.load(base64Data, (geometry) => {
+          geometry.center();
+          geometry.computeVertexNormals();
+          const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color }));
+          applySetup(mesh);
+        });
+      } else {
+        const loader = new GLTFLoader();
+        loader.load(base64Data, (gltf) => {
+          applySetup(gltf.scene);
+        });
+      }
+    }
+    // --- 5. SELECTION, OUTLINER & INSPECTOR SYNC ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isPlaying || e.button !== 0 || gizmo.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const meshes = window.actors.map(a => a.mesh);
+      const hits = raycaster.intersectObjects(meshes, true);
+
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.actor) obj = obj.parent;
+        if (obj && obj.userData.actor) selectActor(obj.userData.actor);
+      } else {
+        deselectActor();
+      }
+    });
+
+    function selectActor(actor) {
+      selectedActor = actor;
+      gizmo.attach(actor.mesh);
+      document.getElementById('inspectorEmpty').style.display = 'none';
+      document.getElementById('inspectorPanel').style.display = 'block';
+      syncInspectorFromActor(actor);
+      refreshOutliner();
+    }
+
+    function deselectActor() {
+      selectedActor = null;
+      gizmo.detach();
+      document.getElementById('inspectorEmpty').style.display = 'block';
+      document.getElementById('inspectorPanel').style.display = 'none';
+      refreshOutliner();
+    }
+
+    function syncInspectorFromActor(actor) {
+      document.getElementById('propName').value = actor.name;
+      document.getElementById('posX').value = actor.mesh.position.x.toFixed(2);
+      document.getElementById('posY').value = actor.mesh.position.y.toFixed(2);
+      document.getElementById('posZ').value = actor.mesh.position.z.toFixed(2);
+
+      document.getElementById('rotX').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.x));
+      document.getElementById('rotY').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.y));
+      document.getElementById('rotZ').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.z));
+
+      document.getElementById('sclX').value = actor.mesh.scale.x.toFixed(2);
+      document.getElementById('sclY').value = actor.mesh.scale.y.toFixed(2);
+      document.getElementById('sclZ').value = actor.mesh.scale.z.toFixed(2);
+
+      document.getElementById('propColor').value = actor.color;
+      document.getElementById('propSolid').checked = actor.solid;
+      document.getElementById('propTrigger').value = actor.trigger;
+    }
+
+    window.updateSelectedFromUI = function() {
+      if (!selectedActor) return;
+      selectedActor.name = document.getElementById('propName').value || 'Actor';
+      selectedActor.mesh.position.set(
+        parseFloat(document.getElementById('posX').value) || 0,
+        parseFloat(document.getElementById('posY').value) || 0,
+        parseFloat(document.getElementById('posZ').value) || 0
+      );
+      selectedActor.mesh.rotation.set(
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotX').value) || 0),
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotY').value) || 0),
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotZ').value) || 0)
+      );
+      selectedActor.mesh.scale.set(
+        Math.max(0.05, parseFloat(document.getElementById('sclX').value) || 1),
+        Math.max(0.05, parseFloat(document.getElementById('sclY').value) || 1),
+        Math.max(0.05, parseFloat(document.getElementById('sclZ').value) || 1)
+      );
+
+      const newColor = document.getElementById('propColor').value;
+      selectedActor.color = newColor;
+      selectedActor.mesh.traverse((child) => {
+        if (child.isMesh && child.material && child.material.color) {
+          child.material.color.set(newColor);
+        }
+        if (child.isPointLight) child.color.set(newColor);
+      });
+
+      selectedActor.solid = document.getElementById('propSolid').checked;
+      selectedActor.trigger = document.getElementById('propTrigger').value;
+      refreshOutliner();
+      triggerAutoSave();
+    };
+
+    window.deleteSelectedActor = function() {
+      if (!selectedActor) return;
+      scene.remove(selectedActor.mesh);
+      window.actors = window.actors.filter(a => a.id !== selectedActor.id);
+      deselectActor();
+      triggerAutoSave();
+    };
+
+    function refreshOutliner() {
+      const list = document.getElementById('outlinerList');
+      document.getElementById('actorCount').textContent = window.actors.length;
+      list.innerHTML = '';
+      window.actors.forEach(actor => {
+        const li = document.createElement('li');
+        li.className = 'outliner-item' + (selectedActor && selectedActor.id === actor.id ? ' selected' : '');
+        li.innerHTML = `<span>${actor.name}</span><small style="opacity:0.7;">${actor.trigger !== 'none' ? actor.trigger : actor.type}</small>`;
+        li.onclick = () => selectActor(actor);
+        list.appendChild(li);
+      });
+    }
+
+    window.setGizmoMode = function(mode) {
+      gizmo.setMode(mode);
+      document.getElementById('gizmoMove').classList.toggle('active', mode === 'translate');
+      document.getElementById('gizmoRotate').classList.toggle('active', mode === 'rotate');
+      document.getElementById('gizmoScale').classList.toggle('active', mode === 'scale');
+    };
+
+    window.updateWorldSettings = function() {
+      const col = document.getElementById('skyColorInput').value;
+      scene.background.set(col);
+      scene.fog.color.set(col);
+      triggerAutoSave();
+    };
+
+    window.applyPerfPreset = function() {
+      const preset = document.getElementById('perfPreset').value;
+      if (preset === 'chromebook') {
+        renderer.setPixelRatio(1);
+        document.getElementById('viewDistanceInput').value = 110;
+      } else if (preset === 'balanced') {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        document.getElementById('viewDistanceInput').value = 220;
+      } else {
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('viewDistanceInput').value = 500;
+      }
+    };
+
+    // --- 6. FOLDER AUTO-SAVE (WINDOWS 11 / MAC / CHROMEBOOK) ---
+    function serializeProject() {
+      return {
+        version: '1.0',
+        skyColor: document.getElementById('skyColorInput').value,
+        cameraMode: document.getElementById('cameraModeSelect').value,
+        viewDistance: parseFloat(document.getElementById('viewDistanceInput').value) || 120,
+        actors: window.actors.map(a => ({
+          id: a.id,
+          name: a.name,
+          type: a.type,
+          color: a.color,
+          solid: a.solid,
+          trigger: a.trigger,
+          modelData: a.modelData,
+          pos: [a.mesh.position.x, a.mesh.position.y, a.mesh.position.z],
+          rot: [a.mesh.rotation.x, a.mesh.rotation.y, a.mesh.rotation.z],
+          scl: [a.mesh.scale.x, a.mesh.scale.y, a.mesh.scale.z]
+        }))
+      };
+    }
+
+    document.getElementById('btnPickFolder').addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) {
+        alert('Your browser does not support direct folder access. Auto-save will continue in browser storage.');
+        return;
+      }
+      try {
+        folderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        const statusEl = document.getElementById('saveStatus');
+        statusEl.textContent = `📁 Linked: ${folderHandle.name}`;
+        statusEl.classList.add('saved');
+
+        // Load existing project.gridless.json if present in chosen folder
+        try {
+          const fileHandle = await folderHandle.getFileHandle('project.gridless.json');
+          const file = await fileHandle.getFile();
+          const text = await file.text();
+          if (text && confirm('Found project.gridless.json in this folder. Load it now?')) {
+            loadProjectData(JSON.parse(text));
+            return;
+          }
+        } catch (_) { /* No existing file yet, will create on save */ }
+
+        triggerAutoSave(true);
+      } catch (err) {
+        console.warn('Folder picker cancelled:', err);
+      }
+    });
+
+    function triggerAutoSave(immediate = false) {
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(async () => {
+        const dataStr = JSON.stringify(serializeProject(), null, 2);
+        localStorage.setItem('gridless_autosave_backup', dataStr);
+
+        if (folderHandle) {
+          try {
+            const fileHandle = await folderHandle.getFileHandle('project.gridless.json', { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(dataStr);
+            await writable.close();
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.textContent = `✓ Saved to ${folderHandle.name} (${new Date().toLocaleTimeString()})`;
+            statusEl.classList.add('saved');
+          } catch (e) {
+            console.error('Folder write error:', e);
+          }
+        }
+      }, immediate ? 10 : 600);
+    }
+    // --- 7. LOAD PROJECT & STARTER LEVEL ---
+    function loadProjectData(data) {
+      window.actors.forEach(a => scene.remove(a.mesh));
+      window.actors = [];
+      deselectActor();
+
+      if (data.skyColor) {
+        document.getElementById('skyColorInput').value = data.skyColor;
+        updateWorldSettings();
+      }
+      if (data.cameraMode) document.getElementById('cameraModeSelect').value = data.cameraMode;
+      if (data.viewDistance) document.getElementById('viewDistanceInput').value = data.viewDistance;
+
+      (data.actors || []).forEach(item => {
+        if (item.modelData) {
+          loadExternalModel(item.modelData.fileName, item.modelData.ext, item.modelData.base64, item);
+        } else {
+          spawnPrimitive(item.type, item);
+        }
+      });
+    }
+
+    function buildStarterArena() {
+      const floor = spawnPrimitive('box');
+      floor.name = 'Main_Floor';
+      floor.mesh.position.set(0, -0.5, 0);
+      floor.mesh.scale.set(14, 0.5, 14);
+      floor.color = '#1e293b';
+      floor.mesh.material.color.set('#1e293b');
+
+      const step1 = spawnPrimitive('box');
+      step1.name = 'Platform_1';
+      step1.mesh.position.set(0, 1.2, -6);
+      step1.mesh.scale.set(3, 0.5, 3);
+
+      const goal = spawnPrimitive('goal');
+      goal.name = 'Finish_Pad';
+      goal.mesh.position.set(0, 2.5, -13);
+      refreshOutliner();
+    }
+
+    // --- 8. PLAY-IN-EDITOR CONTROLLER & PHYSICS ---
+    const playerMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.45, 1.0, 8, 12),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.4 })
+    );
+    playerMesh.visible = false;
+    scene.add(playerMesh);
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!isPlaying && document.activeElement.tagName !== 'INPUT') {
+        if (e.code === 'KeyW') setGizmoMode('translate');
+        if (e.code === 'KeyE') setGizmoMode('rotate');
+        if (e.code === 'KeyR') setGizmoMode('scale');
+        if (e.code === 'Delete' || e.code === 'Backspace') deleteSelectedActor();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let playerVel = new THREE.Vector3();
+    let isGrounded = false;
+    let playerScore = 0;
+
+    window.togglePlayMode = function() {
+      isPlaying = !isPlaying;
+      const btn = document.getElementById('btnPlayToggle');
+      const hint = document.getElementById('viewportHint');
+
+      if (isPlaying) {
+        deselectActor();
+        gizmo.visible = false;
+        gridHelper.visible = false;
+        playerMesh.position.set(0, 3, 5);
+        playerVel.set(0, 0, 0);
+        playerScore = 0;
+        playerMesh.visible = (document.getElementById('cameraModeSelect').value === 'third');
+        orbit.enabled = false;
+        btn.textContent = '⏹ STOP PLAY';
+        btn.className = 'btn btn-stop';
+        hint.textContent = 'PLAY MODE: WASD / Arrows Move • Space Jump • R Respawn';
+      } else {
+        gizmo.visible = true;
+        gridHelper.visible = true;
+        playerMesh.visible = false;
+        orbit.enabled = true;
+        window.actors.forEach(a => { a.mesh.visible = true; a.collected = false; });
+        camera.position.set(14, 12, 18);
+        orbit.target.set(0, 0, 0);
+        btn.textContent = '▶ PLAY IN EDITOR';
+        btn.className = 'btn btn-play';
+        hint.textContent = 'EDITOR: Click Select • Right-Drag Orbit • Scroll Zoom • W/E/R Gizmos • Del Remove';
+      }
+    };
+
+    function updateGameplay(dt) {
+      if (keys['KeyR']) {
+        playerMesh.position.set(0, 3, 5);
+        playerVel.set(0, 0, 0);
+      }
+
+      const speed = 10;
+      let moveX = 0, moveZ = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+      const moveDir = new THREE.Vector3(moveX, 0, moveZ).normalize();
+      playerVel.x = moveDir.x * speed;
+      playerVel.z = moveDir.z * speed;
+
+      if (keys['Space'] && isGrounded) {
+        playerVel.y = 11.5;
+        isGrounded = false;
+      }
+
+      playerVel.y -= 26 * dt; // Gravity
+      playerMesh.position.addScaledVector(playerVel, dt);
+
+      if (playerMesh.position.y < -25) {
+        playerMesh.position.set(0, 3, 5);
+        playerVel.set(0, 0, 0);
+      }
+
+      // Simple AABB Collision & Triggers
+      isGrounded = false;
+      const pBox = new THREE.Box3().setFromCenterAndSize(playerMesh.position, new THREE.Vector3(0.9, 1.9, 0.9));
+
+      for (const actor of window.actors) {
+        if (actor.collected) continue;
+        const aBox = new THREE.Box3().setFromObject(actor.mesh);
+        if (pBox.intersectsBox(aBox)) {
+          if (actor.trigger === 'win') {
+            alert(`🏆 Level Complete! Final Score: ${playerScore}`);
+            togglePlayMode();
+            return;
+          } else if (actor.trigger === 'respawn') {
+            playerMesh.position.set(0, 3, 5);
+            playerVel.set(0, 0, 0);
+            return;
+          } else if (actor.trigger === 'bounce') {
+            playerVel.y = 18;
+            isGrounded = false;
+          } else if (actor.trigger === 'coin') {
+            actor.collected = true;
+            actor.mesh.visible = false;
+            playerScore += 10;
+          }
+
+          if (actor.solid && playerVel.y <= 0 && playerMesh.position.y >= aBox.max.y - 0.6) {
+            playerMesh.position.y = aBox.max.y + 0.95;
+            playerVel.y = 0;
+            isGrounded = true;
+          }
+        }
+      }
+
+      // Camera Follow
+      const camMode = document.getElementById('cameraModeSelect').value;
+      if (camMode === 'first') {
+        camera.position.copy(playerMesh.position).add(new THREE.Vector3(0, 0.7, 0));
+        camera.lookAt(camera.position.x + moveDir.x, camera.position.y, camera.position.z + (moveDir.z || -1));
+      } else {
+        const targetCam = playerMesh.position.clone().add(new THREE.Vector3(0, 5.5, 9.5));
+        camera.position.lerp(targetCam, 0.14);
+        camera.lookAt(playerMesh.position.x, playerMesh.position.y + 0.8, playerMesh.position.z);
+      }
+    }
+
+    // --- 9. CHROMEBOOK FRUSTUM & VIEW DISTANCE CULLING LOOP ---
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (isPlaying) {
+        updateGameplay(dt);
+      } else {
+        orbit.update();
+      }
+
+      // Only render actors inside Camera Frustum & Max View Distance
+      camera.updateMatrixWorld();
+      projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projScreenMatrix);
+      const maxDist = parseFloat(document.getElementById('viewDistanceInput').value) || 120;
+
+      let renderedCount = 0;
+      for (const actor of window.actors) {
+        if (actor.collected) continue;
+        const dist = camera.position.distanceTo(actor.mesh.position);
+        boundingSphere.center.copy(actor.mesh.position);
+        boundingSphere.radius = Math.max(actor.mesh.scale.x, actor.mesh.scale.y, actor.mesh.scale.z) * 2.5;
+
+        const inView = dist <= maxDist && frustum.intersectsSphere(boundingSphere);
+        actor.mesh.visible = inView;
+        if (inView) renderedCount++;
+      }
+
+      document.getElementById('cullStats').textContent = `${renderedCount} / ${window.actors.length} Rendered`;
+      renderer.render(scene, camera);
+    }
+
+    // --- 10. SAVE TO PORTAL & STANDALONE .HTML EXPORT ---
+    function generateStandaloneGameHTML(title, author, desc) {
+      const projectJSON = JSON.stringify(serializeProject());
+      return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>${title} — Gridless 3D</title>
+<style>body{margin:0;overflow:hidden;background:#0b0d12;font-family:sans-serif;color:#fff}#hud{position:fixed;top:12px;left:12px;background:rgba(0,0,0,0.65);padding:8px 14px;border-radius:6px;font-size:14px;z-index:10}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com","three/addons/":"https://unpkg.com"}}<\/script>
+</head><body>
+<div id="hud"><strong>${title}</strong> by ${author} • Score: <span id="sc">0</span> • WASD/Arrows + Space</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+const DATA = ${projectJSON};
+const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();scene.background=new THREE.Color(DATA.skyColor);scene.fog=new THREE.Fog(DATA.skyColor,60,DATA.viewDistance||120);
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,1000);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x222834,1.1));
+const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(25,45,20);scene.add(dl);
+const actors=[];
+DATA.actors.forEach(a=>{
+  const mat=new THREE.MeshStandardMaterial({color:a.color,roughness:0.6});
+  const finish=(obj)=>{obj.position.set(...a.pos);obj.rotation.set(...a.rot);obj.scale.set(...a.scl);scene.add(obj);actors.push({...a,mesh:obj});};
+  if(a.modelData&&a.modelData.ext==='stl'){new STLLoader().load(a.modelData.base64,g=>{g.center();g.computeVertexNormals();finish(new THREE.Mesh(g,mat));});}
+  else if(a.modelData){new GLTFLoader().load(a.modelData.base64,g=>finish(g.scene));}
+  else if(a.type==='sphere'){finish(new THREE.Mesh(new THREE.SphereGeometry(1.2,20,16),mat));}
+  else if(a.type==='cylinder'||a.type==='goal'){finish(new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.5,20),mat));}
+  else{finish(new THREE.Mesh(new THREE.BoxGeometry(2,2,2),mat));}
+});
+const player=new THREE.Mesh(new THREE.CapsuleGeometry(0.45,1,8,12),new THREE.MeshStandardMaterial({color:'#38bdf8'}));
+player.position.set(0,3,5);player.visible=(DATA.cameraMode!=='first');scene.add(player);
+const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
+let vel=new THREE.Vector3(),grounded=false,score=0;
+const frustum=new THREE.Frustum(),psm=new THREE.Matrix4(),bs=new THREE.Sphere(),clock=new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),0.05);
+  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  const dir=new THREE.Vector3(mx,0,mz).normalize();
+  vel.x=dir.x*10;vel.z=dir.z*10;
+  if(keys.Space&&grounded){vel.y=11.5;grounded=false;}
+  vel.y-=26*dt;player.position.addScaledVector(vel,dt);
+  if(player.position.y<-25){player.position.set(0,3,5);vel.set(0,0,0);}
+  grounded=false;const pBox=new THREE.Box3().setFromCenterAndSize(player.position,new THREE.Vector3(0.9,1.9,0.9));
+  for(const a of actors){
+    if(a.collected)continue;const aBox=new THREE.Box3().setFromObject(a.mesh);
+    if(pBox.intersectsBox(aBox)){
+      if(a.trigger==='win'){alert('You Win! Score: '+score);player.position.set(0,3,5);vel.set(0,0,0);}
+      if(a.trigger==='respawn'){player.position.set(0,3,5);vel.set(0,0,0);}
+      if(a.trigger==='bounce'){vel.y=18;grounded=false;}
+      if(a.trigger==='coin'){a.collected=true;a.mesh.visible=false;score+=10;document.getElementById('sc').textContent=score;}
+      if(a.solid&&vel.y<=0&&player.position.y>=aBox.max.y-0.6){player.position.y=aBox.max.y+0.95;vel.y=0;grounded=true;}
+    }
+  }
+  if(DATA.cameraMode==='first'){camera.position.copy(player.position).add(new THREE.Vector3(0,0.7,0));camera.lookAt(camera.position.x+dir.x,camera.position.y,camera.position.z+(dir.z||-1));}
+  else{camera.position.lerp(player.position.clone().add(new THREE.Vector3(0,5.5,9.5)),0.14);camera.lookAt(player.position.x,player.position.y+0.8,player.position.z);}
+  camera.updateMatrixWorld();psm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(psm);
+  for(const a of actors){if(a.collected)continue;bs.center.copy(a.mesh.position);bs.radius=Math.max(...a.scl)*2.5;a.mesh.visible=camera.position.distanceTo(a.mesh.position)<=(DATA.viewDistance||120)&&frustum.intersectsSphere(bs);}
+  renderer.render(scene,camera);
+}
+onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
+loop();
+<\/script></body></html>`;
+    }
+
+    window.saveToPortalLocal = function() {
+      const title = prompt('Enter a name for your game to save to Made by you:', 'My 3D Level');
+      if (!title) return;
+      const html = generateStandaloneGameHTML(title, 'You', 'Created in Gridless 3D Editor');
+      const list = JSON.parse(localStorage.getItem('gridless_my_games') || '[]');
+      list.unshift({ title, desc: 'Saved from Gridless 3D Editor', html });
+      localStorage.setItem('gridless_my_games', JSON.stringify(list));
+      alert(`✅ "${title}" saved! Go to the Portal's "Made by you" section to play it.`);
+    };
+
+    window.openPublishModal = () => { document.getElementById('publishModal').style.display = 'flex'; };
+    window.closePublishModal = () => { document.getElementById('publishModal').style.display = 'none'; };
+
+    window.downloadStandaloneHTML = function() {
+      const title = document.getElementById('exportTitle').value || 'Gridless Game';
+      const author = document.getElementById('exportAuthor').value || 'Creator';
+      const desc = document.getElementById('exportDesc').value || '';
+      const html = generateStandaloneGameHTML(title, author, desc);
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, '') + '.html';
+      a.click();
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    // Boot Editor
+    const savedBackup = localStorage.getItem('gridless_autosave_backup');
+    if (savedBackup) {
+      try { loadProjectData(JSON.parse(savedBackup)); } catch (_) { buildStarterArena(); }
+    } else {
+      buildStarterArena();
+    }
+    animate();
+  </script>
+</body>
+</html>

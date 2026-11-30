@@ -1,857 +1,2493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GRIDLESS — UEFN / UE5 Browser Level Editor</title>
+<style>
+  :root {
+    --bg-darkest: #0b0d11;
+    --bg-panel: #131720;
+    --bg-header: #191e2a;
+    --bg-input: #0e1118;
+    --bg-hover: #212838;
+    --border: #273043;
+    --border-hi: #3b4966;
+    --text-main: #edf2f9;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+    --ue-blue: #0095ff;
+    --ue-blue-hi: #38bdf8;
+    --ue-green: #10b981;
+    --ue-amber: #f59e0b;
+    --ue-red: #ef4444;
+    --ue-purple: #8b5cf6;
+    --font: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-darkest);
+    color: var(--text-main);
+    font-family: var(--font);
+    font-size: 12px;
+  }
+
+  /* Main UE5 / UEFN Dock Layout */
+  .app {
+    display: grid;
+    grid-template-rows: 38px 44px 1fr 24px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* 1. Top Menu Bar */
+  .menubar {
+    background: #090b0f;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .menu-left, .menu-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ue-logo {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 900;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #0095ff, #6366f1);
+  }
+
+  .menu-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .menu-btn:hover { background: var(--bg-hover); color: #fff; border-color: var(--border); }
+
+  .save-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  .save-pill.linked { border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+
+  /* 2. UE5 Main Toolbar */
+  .toolbar {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 1px solid var(--border);
+  }
+  .tool-group:last-child { border-right: none; padding-right: 0; }
+
+  .tbtn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .tbtn:hover { background: var(--bg-hover); border-color: var(--border-hi); }
+  .tbtn.active { background: rgba(0, 149, 255, 0.22); border-color: var(--ue-blue); color: #fff; }
+  .tbtn.play { background: rgba(16, 185, 129, 0.2); border-color: var(--ue-green); color: #6ee7b7; }
+  .tbtn.play:hover { background: rgba(16, 185, 129, 0.35); }
+  .tbtn.stop { background: rgba(239, 68, 68, 0.24); border-color: var(--ue-red); color: #fca5a5; }
+  .tbtn.export { background: linear-gradient(135deg, #0095ff, #0284c7); border-color: #38bdf8; color: #fff; }
+
+  .snap-select {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    height: 30px;
+    border-radius: 5px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  /* 3. Main 3-Column Workspace + Bottom Content Drawer */
+  .workspace {
+    display: grid;
+    grid-template-columns: 270px 1fr 310px;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-left { border-right: 1px solid var(--border); }
+  .panel-right { border-left: 1px solid var(--border); }
+
+  .panel-title {
+    height: 30px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  /* Left: Outliner & Culling */
+  .outliner-search {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    margin-bottom: 8px;
+    user-select: text;
+  }
+
+  .outliner-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .outliner-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-dim);
+    border: 1px solid transparent;
+  }
+  .outliner-item:hover { background: var(--bg-hover); color: #fff; }
+  .outliner-item.selected {
+    background: rgba(0, 149, 255, 0.22);
+    border-color: var(--ue-blue);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .outliner-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* Culling & Perf Box */
+  .perf-box {
+    border-top: 1px solid var(--border);
+    background: #0f131b;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .perf-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+
+  .perf-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .perf-pill {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 5px 4px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .perf-pill.active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--ue-green);
+    color: #6ee7b7;
+  }
+
+  /* Center Viewport + Content Drawer */
+  .center-col {
+    display: grid;
+    grid-template-rows: 1fr 158px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .viewport-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #080a0f;
+  }
+
+  #viewportCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+  }
+
+  .vp-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 8px;
+  }
+
+  .vp-pill {
+    pointer-events: auto;
+    background: rgba(13, 17, 25, 0.85);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vp-hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(13, 17, 25, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  /* Playtest In-Viewport HUD */
+  #playHud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  #playHud.active { display: block; }
+
+  .play-stats {
+    position: absolute;
+    top: 48px;
+    left: 14px;
+    background: rgba(9, 12, 18, 0.85);
+    border: 1px solid var(--ue-blue);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border: 2px solid rgba(255,255,255,0.75);
+    border-radius: 50%;
+  }
+
+  .play-banner {
+    position: absolute;
+    top: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(9, 12, 18, 0.92);
+    border: 2px solid var(--ue-green);
+    padding: 16px 28px;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 900;
+    text-align: center;
+    display: none;
+  }
+
+  /* Content Browser Drawer (Bottom Center) */
+  .content-drawer {
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .drawer-tabs {
+    height: 28px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+  }
+
+  .drawer-tab-list { display: flex; gap: 4px; }
+  .dtab {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .dtab.active { background: var(--bg-panel); color: var(--ue-blue-hi); }
+
+  .asset-grid {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    overflow-x: auto;
+  }
+
+  .asset-card {
+    min-width: 96px;
+    height: 104px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.12s ease;
+  }
+  .asset-card:hover {
+    border-color: var(--ue-blue);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+  }
+  .asset-icon { font-size: 28px; }
+  .asset-name { font-size: 11px; font-weight: 700; color: var(--text-main); }
+  .asset-type { font-size: 9px; font-family: var(--mono); color: var(--text-muted); }
+
+  /* Right: Details Panel */
+  .details-section {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px;
+    margin-bottom: 10px;
+  }
+
+  .details-section h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ue-blue-hi);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .field-row:last-child { margin-bottom: 0; }
+  .field-row label { color: var(--text-dim); font-size: 11px; }
+
+  .inp {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 5px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: var(--mono);
+    width: 100%;
+    user-select: text;
+  }
+  .inp:focus { outline: none; border-color: var(--ue-blue); }
+
+  .vec3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  .vec-cell {
+    display: flex;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .vec-tag {
+    padding: 4px 5px;
+    font-size: 10px;
+    font-weight: 900;
+    font-family: var(--mono);
+  }
+  .vec-x { background: rgba(239,68,68,0.22); color: #fca5a5; }
+  .vec-y { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+  .vec-z { background: rgba(59,130,246,0.22); color: #93c5fd; }
+
+  .vec-cell input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 4px 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    user-select: text;
+  }
+  .vec-cell input:focus { outline: none; }
+
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .danger-btn {
+    width: 100%;
+    background: rgba(239,68,68,0.16);
+    border: 1px solid rgba(239,68,68,0.45);
+    color: #fca5a5;
+    padding: 7px;
+    border-radius: 5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .danger-btn:hover { background: rgba(239,68,68,0.3); }
+
+  /* 4. Status Bar */
+  .statusbar {
+    background: #090b0f;
+    border-top: 1px solid var(--border);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(4, 6, 10, 0.8);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.active { display: flex; }
+  .modal-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-hi);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 460px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+  }
+  .modal-card h3 { font-size: 16px; margin-bottom: 6px; }
+  .modal-card p { font-size: 12px; color: var(--text-dim); margin-bottom: 14px; line-height: 1.45; }
+  .modal-field { margin-bottom: 10px; }
+  .modal-field label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOP MENU BAR -->
+  <div class="menubar">
+    <div class="menu-left">
+      <a href="index.html" class="ue-logo">◀ GRIDLESS UEFN</a>
+      <button class="menu-btn" onclick="newBlankLevel()">📄 New</button>
+      <button class="menu-btn" onclick="linkLocalProjectFolder()">📁 Link Auto-Save Folder</button>
+      <button class="menu-btn" onclick="saveProjectNow()">💾 Save JSON</button>
+      <label class="menu-btn" style="cursor:pointer;">
+        📂 Open JSON
+        <input type="file" accept=".json" hidden onchange="openJsonFile(event)" />
+      </label>
+      <label class="menu-btn" style="cursor:pointer;">
+        📦 Import 3D (.glb/.gltf/.stl)
+        <input type="file" accept=".glb,.gltf,.stl" hidden onchange="import3DModelFile(event)" />
+      </label>
+    </div>
+    <div class="menu-right">
+      <span class="save-pill" id="saveStatus">Auto-Save: Browser Backup</span>
+      <button class="menu-btn" onclick="openSaveToPortalModal()">🌐 Save to Portal</button>
+      <button class="menu-btn" style="color:#38bdf8;" onclick="openExportModal()">⬇ Export Standalone .HTML</button>
+    </div>
+  </div>
+
+  <!-- MAIN UE5 TOOLBAR -->
+  <div class="toolbar">
+    <div class="tool-group">
+      <button class="tbtn active" id="gizmoTranslate" onclick="setGizmoMode('translate')" title="Translate (W)">✥ Move (W)</button>
+      <button class="tbtn" id="gizmoRotate" onclick="setGizmoMode('rotate')" title="Rotate (E)">↻ Rotate (E)</button>
+      <button class="tbtn" id="gizmoScale" onclick="setGizmoMode('scale')" title="Scale (R)">⤢ Scale (R)</button>
+    </div>
+
+    <div class="tool-group">
+      <span style="color:var(--text-dim); font-size:11px;">Grid Snap:</span>
+      <select class="snap-select" id="snapSelect" onchange="updateGridSnap()">
+        <option value="0">Off</option>
+        <option value="0.25">0.25m</option>
+        <option value="0.5" selected>0.5m</option>
+        <option value="1">1.0m</option>
+        <option value="2">2.0m</option>
+      </select>
+      <button class="tbtn" onclick="undo()" title="Undo (Ctrl+Z)">↩ Undo</button>
+      <button class="tbtn" onclick="redo()" title="Redo (Ctrl+Y)">↪ Redo</button>
+      <button class="tbtn" onclick="duplicateSelected()" title="Duplicate (Ctrl+D)">⧉ Duplicate</button>
+      <button class="tbtn" onclick="focusSelected()" title="Focus Camera (F)">🎯 Focus (F)</button>
+    </div>
+
+    <div class="tool-group">
+      <span style="color:var(--text-dim); font-size:11px;">Templates:</span>
+      <button class="tbtn" onclick="loadPreset('island')">🏝️ Starter Island</button>
+      <button class="tbtn" onclick="loadPreset('obby')">🏙️ Skyline Obby</button>
+      <button class="tbtn" onclick="loadPreset('gauntlet')">⚡ Cyber Gauntlet</button>
+    </div>
+
+    <div class="tool-group">
+      <button class="tbtn play" id="playBtn" onclick="togglePlayMode()">▶ PLAY IN VIEWPORT</button>
+      <button class="tbtn export" onclick="openExportModal()">🚀 EXPORT .HTML</button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- LEFT: WORLD OUTLINER & CULLING -->
+    <aside class="panel panel-left">
       <div class="panel-title">
         <span>World Outliner</span>
-        <span id="actorCount">0</span>
+        <span id="actorCountBadge" style="color:var(--ue-blue-hi);">0</span>
       </div>
       <div class="panel-scroll">
-        <ul class="outliner-list" id="outlinerList"></ul>
+        <input type="text" class="outliner-search" id="outlinerSearch" placeholder="Filter actors..." oninput="renderOutliner()" />
+        <div class="outliner-list" id="outlinerList"></div>
       </div>
-    </div>
 
-    <!-- CENTER VIEWPORT -->
-    <div class="viewport-wrap" id="viewportWrap">
-      <canvas id="viewportCanvas"></canvas>
+      <div class="perf-box">
+        <div class="perf-row">
+          <span style="color:var(--text-dim); font-weight:700;">View Culling:</span>
+          <strong id="cullingStats" style="font-family:var(--mono); color:var(--ue-green);">0 / 0 Rendered</strong>
+        </div>
+        <div class="perf-pills">
+          <button class="perf-pill active" id="perf-boost" onclick="setPerfPreset('boost')">Chromebook Boost</button>
+          <button class="perf-pill" id="perf-balanced" onclick="setPerfPreset('balanced')">Balanced</button>
+          <button class="perf-pill" id="perf-ultra" onclick="setPerfPreset('ultra')">Ultra</button>
+        </div>
+        <div class="perf-row">
+          <span style="color:var(--text-dim);">Cull Distance:</span>
+          <span id="distLabel" style="font-family:var(--mono); color:var(--ue-blue-hi);">90m</span>
+        </div>
+        <input type="range" id="cullDistSlider" min="25" max="250" value="90" oninput="setCullDistance(this.value)" />
+      </div>
+    </aside>
 
-      <div class="viewport-hud-top">
-        <div class="hud-box">
-          <span>View Culling:</span>
-          <strong id="cullStats" style="color: var(--green);">0 / 0 Rendered</strong>
+    <!-- CENTER: VIEWPORT & CONTENT DRAWER -->
+    <section class="center-col">
+      <div class="viewport-wrap">
+        <canvas id="viewportCanvas" tabindex="0"></canvas>
+
+        <div class="vp-hud-top">
+          <div class="vp-pill">
+            <span id="vpModeTag" style="color:var(--ue-blue-hi); font-weight:800;">PERSPECTIVE • LIT</span>
+            <span id="fpsCounter" style="color:var(--ue-green);">60 FPS</span>
+          </div>
+          <div class="vp-pill">
+            <span>Camera Speed:</span>
+            <input type="range" min="4" max="35" value="14" style="width:70px;" oninput="editorCamSpeed = Number(this.value)" />
+          </div>
         </div>
 
-        <div class="hud-box">
-          <span>Perf:</span>
-          <select id="perfPreset" onchange="applyPerfPreset()" style="width: auto; padding: 2px 5px;">
-            <option value="chromebook" selected>Chromebook Boost</option>
-            <option value="balanced">Balanced</option>
-            <option value="ultra">Ultra</option>
-          </select>
-          <span>Dist:</span>
-          <input type="number" id="viewDistanceInput" value="120" min="20" max="1000" style="width: 52px; padding: 2px 4px;" />
+        <div class="vp-hud-bottom" id="editorControlsHint">
+          EDITOR: Click Select • Right-Drag Orbit • WASD + Right-Click Fly • Scroll Zoom • W/E/R Gizmos • Ctrl+D Duplicate • F Focus • Del Remove
+        </div>
+
+        <!-- PLAYTEST HUD -->
+        <div id="playHud">
+          <div class="play-stats">
+            <div>SCORE: <strong id="hudScore" style="color:#fbbf24;">0</strong></div>
+            <div>TIME: <strong id="hudTime">0.0s</strong></div>
+            <div style="font-size:11px; color:var(--text-dim);">WASD Move • Space Jump • Shift Sprint • R Respawn • Esc Stop</div>
+          </div>
+          <div class="crosshair"></div>
+          <div class="play-banner" id="playBanner">🏆 VICTORY!</div>
         </div>
       </div>
 
-      <div class="viewport-hud-bottom" id="viewportHint">
-        EDITOR: Click Select • Right-Drag Orbit • Scroll Zoom • W/E/R Gizmos • Del Remove
+      <!-- CONTENT DRAWER -->
+      <div class="content-drawer">
+        <div class="drawer-tabs">
+          <div class="drawer-tab-list">
+            <button class="dtab active" id="tab-primitives" onclick="switchDrawerTab('primitives')">🧱 Shapes & Architecture</button>
+            <button class="dtab" id="tab-devices" onclick="switchDrawerTab('devices')">⚡ UEFN Devices & Triggers</button>
+            <button class="dtab" id="tab-lights" onclick="switchDrawerTab('lights')">💡 Lights & Environment</button>
+          </div>
+          <span style="font-size:11px; color:var(--text-muted);">Click any asset to spawn in front of camera</span>
+        </div>
+        <div class="asset-grid" id="assetGrid"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- RIGHT PANEL: DETAILS & EVENTS -->
-    <div class="panel panel-right">
-      <div class="panel-title">Details & Game Rules</div>
+    <!-- RIGHT: DETAILS & WORLD SETTINGS -->
+    <aside class="panel panel-right">
+      <div class="panel-title">
+        <span>Details & Game Rules</span>
+        <span style="color:var(--text-muted);">UEFN</span>
+      </div>
       <div class="panel-scroll">
-
-        <div class="prop-group">
-          <span class="prop-label">World & Camera Mode</span>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
-            <div>
-              <span style="font-size:0.7rem; color:var(--text-muted);">Sky Color</span>
-              <input type="color" id="skyColorInput" value="#121926" onchange="updateWorldSettings()" />
+        <!-- World & Camera Settings -->
+        <div class="details-section">
+          <h4>World & Player Settings</h4>
+          <div class="field-row">
+            <label>Sky Color</label>
+            <input type="color" id="worldSkyColor" value="#152238" onchange="updateWorldSettings()" style="width:64px; height:24px; border:none; background:none; cursor:pointer;" />
+          </div>
+          <div class="field-row">
+            <label>Fog Density</label>
+            <input type="range" id="worldFogRange" min="0" max="100" value="35" oninput="updateWorldSettings()" style="width:120px;" />
+          </div>
+          <div class="field-row">
+            <label>Gravity</label>
+            <input type="number" id="worldGravity" class="inp" style="width:80px;" value="26" step="1" onchange="updateWorldSettings()" />
+          </div>
+          <div class="field-row" style="margin-top:6px;">
+            <label>Player View</label>
+            <div class="toggle-group" style="width:150px;">
+              <button class="tbtn active" id="view3rdBtn" onclick="setPlayerViewMode('3rd')">3rd Person</button>
+              <button class="tbtn" id="view1stBtn" onclick="setPlayerViewMode('1st')">1st Person</button>
             </div>
-            <div>
-              <span style="font-size:0.7rem; color:var(--text-muted);">Player View</span>
-              <select id="cameraModeSelect">
-                <option value="third">3rd Person</option>
-                <option value="first">1st Person</option>
+          </div>
+        </div>
+
+        <!-- Selected Actor Details -->
+        <div id="noSelectionBox" class="details-section" style="text-align:center; color:var(--text-dim); padding:18px 10px;">
+          Click any 3D object in the viewport or Outliner to edit its Transform, Material, Collision, or UEFN Event Rules.
+        </div>
+
+        <div id="actorInspector" style="display:none;">
+          <div class="details-section">
+            <h4>Actor Identity</h4>
+            <div class="field-row">
+              <label>Name</label>
+              <input type="text" id="propName" class="inp" style="width:175px;" oninput="applyInspectorToActor()" />
+            </div>
+            <div class="field-row">
+              <label>Type</label>
+              <span id="propTypeTag" style="font-family:var(--mono); color:var(--ue-blue-hi);">StaticMesh</span>
+            </div>
+          </div>
+
+          <div class="details-section">
+            <h4>Transform</h4>
+            <label style="font-size:10px; color:var(--text-muted); display:block; margin-bottom:3px;">Location (X, Y, Z)</label>
+            <div class="vec3">
+              <div class="vec-cell"><span class="vec-tag vec-x">X</span><input type="number" step="0.25" id="posX" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-y">Y</span><input type="number" step="0.25" id="posY" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-z">Z</span><input type="number" step="0.25" id="posZ" onchange="applyInspectorToActor()" /></div>
+            </div>
+
+            <label style="font-size:10px; color:var(--text-muted); display:block; margin-bottom:3px;">Rotation Degrees (X, Y, Z)</label>
+            <div class="vec3">
+              <div class="vec-cell"><span class="vec-tag vec-x">X</span><input type="number" step="5" id="rotX" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-y">Y</span><input type="number" step="5" id="rotY" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-z">Z</span><input type="number" step="5" id="rotZ" onchange="applyInspectorToActor()" /></div>
+            </div>
+
+            <label style="font-size:10px; color:var(--text-muted); display:block; margin-bottom:3px;">Scale (X, Y, Z)</label>
+            <div class="vec3">
+              <div class="vec-cell"><span class="vec-tag vec-x">X</span><input type="number" step="0.25" id="sclX" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-y">Y</span><input type="number" step="0.25" id="sclY" onchange="applyInspectorToActor()" /></div>
+              <div class="vec-cell"><span class="vec-tag vec-z">Z</span><input type="number" step="0.25" id="sclZ" onchange="applyInspectorToActor()" /></div>
+            </div>
+          </div>
+
+          <div class="details-section">
+            <h4>Material & Light</h4>
+            <div class="field-row">
+              <label>Base Color</label>
+              <input type="color" id="propColor" onchange="applyInspectorToActor()" style="width:64px; height:24px; border:none; background:none; cursor:pointer;" />
+            </div>
+            <div class="field-row">
+              <label>Roughness</label>
+              <input type="range" id="propRoughness" min="0" max="1" step="0.05" value="0.55" oninput="applyInspectorToActor()" style="width:120px;" />
+            </div>
+            <div class="field-row">
+              <label>Emissive Glow</label>
+              <input type="checkbox" id="propEmissive" onchange="applyInspectorToActor()" />
+            </div>
+            <div class="field-row" id="lightIntensityRow" style="display:none;">
+              <label>Light Intensity</label>
+              <input type="number" id="propIntensity" class="inp" style="width:80px;" step="0.5" min="0" max="20" onchange="applyInspectorToActor()" />
+            </div>
+          </div>
+
+          <div class="details-section">
+            <h4>Physics & UEFN Event Device</h4>
+            <div class="field-row">
+              <label>Solid Collision</label>
+              <input type="checkbox" id="propSolid" checked onchange="applyInspectorToActor()" />
+            </div>
+            <div class="field-row" style="flex-direction:column; align-items:stretch; gap:4px;">
+              <label>On Player Touch / Behavior:</label>
+              <select id="propEvent" class="inp" onchange="applyInspectorToActor()">
+                <option value="none">None (Static Object)</option>
+                <option value="win">🏆 Win Level / Victory Goal</option>
+                <option value="hazard">☠️ Hazard (Respawn Player)</option>
+                <option value="bounce">🚀 Jump Pad (Launch Up)</option>
+                <option value="coin">🪙 Collectible (+10 Score & Hide)</option>
+                <option value="checkpoint">🚩 Checkpoint (Set Respawn)</option>
+                <option value="speed">⚡ Speed Boost Pad</option>
+                <option value="mover"> платформы / Moving Platform (X)</option>
+                <option value="spinner">🌀 Spinning Obstacle (Y)</option>
               </select>
             </div>
-          </div>
-        </div>
-
-        <div id="inspectorEmpty" style="color: var(--text-muted); font-size: 0.8rem; padding: 10px 0;">
-          Click any 3D object in the viewport or Outliner to edit its Transform, Color, Collision, or Trigger Rules.
-        </div>
-
-        <div id="inspectorPanel" style="display: none;">
-          <div class="prop-group">
-            <span class="prop-label">Actor Name</span>
-            <input type="text" id="propName" oninput="updateSelectedFromUI()" />
-          </div>
-
-          <div class="prop-group">
-            <span class="prop-label">Location (X, Y, Z)</span>
-            <div class="vec3-row">
-              <input type="number" step="0.5" id="posX" oninput="updateSelectedFromUI()" />
-              <input type="number" step="0.5" id="posY" oninput="updateSelectedFromUI()" />
-              <input type="number" step="0.5" id="posZ" oninput="updateSelectedFromUI()" />
-            </div>
-
-            <span class="prop-label">Rotation Degrees (X, Y, Z)</span>
-            <div class="vec3-row">
-              <input type="number" step="15" id="rotX" oninput="updateSelectedFromUI()" />
-              <input type="number" step="15" id="rotY" oninput="updateSelectedFromUI()" />
-              <input type="number" step="15" id="rotZ" oninput="updateSelectedFromUI()" />
-            </div>
-
-            <span class="prop-label">Scale (X, Y, Z)</span>
-            <div class="vec3-row">
-              <input type="number" step="0.25" id="sclX" oninput="updateSelectedFromUI()" />
-              <input type="number" step="0.25" id="sclY" oninput="updateSelectedFromUI()" />
-              <input type="number" step="0.25" id="sclZ" oninput="updateSelectedFromUI()" />
+            <div class="field-row" id="eventParamRow">
+              <label id="eventParamLabel">Power / Speed</label>
+              <input type="number" id="propEventPower" class="inp" style="width:85px;" value="18" step="1" onchange="applyInspectorToActor()" />
             </div>
           </div>
 
-          <div class="prop-group">
-            <span class="prop-label">Material & Physics</span>
-            <input type="color" id="propColor" oninput="updateSelectedFromUI()" />
-            <label class="checkbox-row">
-              <input type="checkbox" id="propSolid" checked onchange="updateSelectedFromUI()" />
-              Solid Collision (Player stands on / collides)
-            </label>
-          </div>
-
-          <div class="prop-group">
-            <span class="prop-label">Events (When Player Touches)</span>
-            <select id="propTrigger" onchange="updateSelectedFromUI()">
-              <option value="none">None (Normal Object)</option>
-              <option value="win">Win Level / Show Victory</option>
-              <option value="respawn">Hazard (Respawn Player)</option>
-              <option value="bounce">Jump Pad (Launch Up)</option>
-              <option value="coin">Collectible (+10 Score & Hide)</option>
-            </select>
-          </div>
-
-          <button class="btn btn-stop" style="width: 100%; justify-content: center;" onclick="deleteSelectedActor()">🗑️ DELETE ACTOR</button>
+          <button class="danger-btn" onclick="deleteSelectedActor()">🗑️ Delete Actor (Del)</button>
         </div>
-
       </div>
-    </div>
+    </aside>
   </div>
 
-  <!-- EXPORT / PUBLISH MODAL -->
-  <div class="modal-bg" id="publishModal">
-    <div class="modal-card">
-      <h3>Export Standalone Game (.HTML)</h3>
-      <p>Bundles your 3D map, Chromebook view-culling engine, lighting, and game rules into a single self-contained file ready for GitHub, Gmail, or Google Forms.</p>
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <span id="statusMsg">Ready • Gridless UEFN Engine v2.0</span>
+    <span>Three.js WebGL • Frustum + Distance Culling Active</span>
+  </div>
+</div>
 
-      <div class="modal-field">
-        <span class="prop-label">Game Title</span>
-        <input type="text" id="exportTitle" value="My Gridless 3D Game" />
-      </div>
-      <div class="modal-field">
-        <span class="prop-label">Creator Name</span>
-        <input type="text" id="exportAuthor" value="Creator" />
-      </div>
-      <div class="modal-field">
-        <span class="prop-label">Description</span>
-        <input type="text" id="exportDesc" value="A 3D game built with Gridless Engine." />
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 1rem;">
-        <button class="btn btn-accent" style="justify-content: center; padding: 8px;" onclick="downloadStandaloneHTML()">⬇️ DOWNLOAD STANDALONE .HTML FILE</button>
-        <a href="mailto:your-email@://gmail.com." class="btn" style="justify-content: center;">✉️ OPEN GMAIL TO SEND FILE</a>
-        <button class="btn" style="justify-content: center;" onclick="closePublishModal()">Close</button>
-      </div>
+<!-- EXPORT STANDALONE HTML MODAL -->
+<div class="modal-bg" id="exportModal" onclick="if(event.target===this) closeExportModal()">
+  <div class="modal-card">
+    <h3>Export Standalone Game (.HTML)</h3>
+    <p>Bundles your 3D level, custom models, Chromebook frustum-culling engine, lighting, and UEFN trigger rules into a single self-contained <code>.html</code> file.</p>
+    <div class="modal-field">
+      <label>Game Title</label>
+      <input type="text" id="expTitle" class="inp" value="My Gridless 3D Game" />
+    </div>
+    <div class="modal-field">
+      <label>Creator Name</label>
+      <input type="text" id="expCreator" class="inp" value="Robo_void" />
+    </div>
+    <div class="modal-field">
+      <label>Description</label>
+      <input type="text" id="expDesc" class="inp" value="Built in Gridless UEFN Browser Engine." />
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn export" style="flex:1; justify-content:center; height:36px;" onclick="downloadStandaloneHtml()">⬇ Download .HTML File</button>
+      <button class="tbtn" style="height:36px;" onclick="closeExportModal()">Close</button>
     </div>
   </div>
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { TransformControls } from 'three/addons/controls/TransformControls.js';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+</div>
 
-    // --- 1. CORE ENGINE & RENDERER SETUP ---
-    const canvas = document.getElementById('viewportCanvas');
-    const wrap = document.getElementById('viewportWrap');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25)); // Chromebook friendly default
-    renderer.shadowMap.enabled = false;
+<!-- SAVE TO PORTAL MODAL -->
+<div class="modal-bg" id="portalModal" onclick="if(event.target===this) closeSaveToPortalModal()">
+  <div class="modal-card">
+    <h3>Save to Portal ("Made By You")</h3>
+    <p>Publishes this game directly to your local Gridless Portal home page so you can play it anytime or reopen it in the editor.</p>
+    <div class="modal-field">
+      <label>Game Title</label>
+      <input type="text" id="portTitle" class="inp" value="My Custom World" />
+    </div>
+    <div class="modal-field">
+      <label>Creator Name</label>
+      <input type="text" id="portCreator" class="inp" value="Robo_void" />
+    </div>
+    <div class="modal-field">
+      <label>Description</label>
+      <input type="text" id="portDesc" class="inp" value="Custom 3D game made in Gridless." />
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn play" style="flex:1; justify-content:center; height:36px;" onclick="confirmSaveToPortal()">🌐 Save to Made By You</button>
+      <button class="tbtn" style="height:36px;" onclick="closeSaveToPortalModal()">Cancel</button>
+    </div>
+  </div>
+</div>
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#121926');
-    scene.fog = new THREE.Fog('#121926', 60, 140);
+<!-- Three.js r128 + TransformControls + Loaders -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 
-    const camera = new THREE.PerspectiveCamera(65, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
-    camera.position.set(14, 12, 18);
+<script>
+// ============================================================================
+// GRIDLESS UEFN / UE5 LEVEL EDITOR & CHROMEBOOK-OPTIMIZED 3D ENGINE
+// ============================================================================
 
-    // Lighting
-    const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x222834, 1.1);
-    scene.add(hemiLight);
+const PORTAL_STORAGE_KEY = 'gridless_portal_games_v2';
+const AUTOSAVE_KEY = 'gridless_autosave_project_v2';
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    dirLight.position.set(25, 45, 20);
-    scene.add(dirLight);
+let scene, camera, renderer, transformControl, gridHelper, dirLight, hemiLight;
+let actors = [];
+let selectedActor = null;
+let undoStack = [];
+let redoStack = [];
+let isPlaying = false;
+let dirHandle = null;
+let autoSaveTimer = null;
 
-    // Editor Grid & Base Floor
-    const gridHelper = new THREE.GridHelper(200, 100, 0x2d3748, 0x1a202c);
-    scene.add(gridHelper);
+// World & Performance State
+const worldSettings = {
+  skyColor: '#152238',
+  fogDensity: 0.35,
+  gravity: 26,
+  playerView: '3rd'
+};
 
-    // --- 2. ORBIT & UEFN TRANSFORM GIZMOS ---
-    const orbit = new OrbitControls(camera, renderer.domElement);
-    orbit.enableDamping = true;
-    orbit.dampingFactor = 0.08;
-    orbit.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+const perfSettings = {
+  preset: 'boost',
+  maxCullDist: 90,
+  pixelRatioCap: 1.25,
+  shadows: false
+};
 
-    const gizmo = new TransformControls(camera, renderer.domElement);
-    gizmo.addEventListener('dragging-changed', (e) => {
-      orbit.enabled = !e.value;
-      if (!e.value && selectedActor) {
-        syncInspectorFromActor(selectedActor);
-        triggerAutoSave();
-      }
-    });
-    gizmo.addEventListener('change', () => {
-      if (selectedActor) syncInspectorFromActor(selectedActor);
-    });
-    scene.add(gizmo);
+// Shared Geometries for ultra-low memory & fast Chromebook instancing/reuse
+const SHARED_GEOS = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  sphere: new THREE.SphereGeometry(0.5, 20, 16),
+  cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20),
+  cone: new THREE.ConeGeometry(0.5, 1, 20),
+  torus: new THREE.TorusGeometry(0.45, 0.16, 12, 24),
+  ramp: createRampGeometry()
+};
 
-    // --- 3. STATE & ACTOR REGISTRY ---
-    window.actors = [];
-    let selectedActor = null;
-    let isPlaying = false;
-    let folderHandle = null;
-    let saveTimeout = null;
+function createRampGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.5, -0.5);
+  shape.lineTo(0.5, -0.5);
+  shape.lineTo(0.5, 0.5);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+  geo.translate(0, 0, -0.5);
+  return geo;
+}
 
-    // Performance & Frustum Culling Helpers
-    const frustum = new THREE.Frustum();
-    const projScreenMatrix = new THREE.Matrix4();
-    const boundingSphere = new THREE.Sphere();
+// Content Browser Catalog
+const CONTENT_CATALOG = {
+  primitives: [
+    { id: 'box', name: 'Block / Floor', icon: '🧊', type: 'box', color: '#3b82f6', scale: [4, 1, 4], solid: true, event: 'none' },
+    { id: 'wall', name: 'Wall Panel', icon: '🧱', type: 'box', color: '#64748b', scale: [4, 3, 0.5], solid: true, event: 'none' },
+    { id: 'ramp', name: 'Slope / Ramp', icon: '📐', type: 'ramp', color: '#8b5cf6', scale: [3, 2, 4], solid: true, event: 'none' },
+    { id: 'cylinder', name: 'Pillar', icon: '🏛️', type: 'cylinder', color: '#94a3b8', scale: [1.2, 4, 1.2], solid: true, event: 'none' },
+    { id: 'sphere', name: 'Sphere', icon: '🔮', type: 'sphere', color: '#06b6d4', scale: [2, 2, 2], solid: true, event: 'none' },
+    { id: 'cone', name: 'Spike / Cone', icon: '🔺', type: 'cone', color: '#f97316', scale: [1.5, 2, 1.5], solid: true, event: 'none' },
+    { id: 'torus', name: 'Ring Arch', icon: '⭕', type: 'torus', color: '#ec4899', scale: [3, 3, 1], solid: false, event: 'none' }
+  ],
+  devices: [
+    { id: 'spawn', name: 'Player Spawn', icon: '🧍', type: 'spawn', color: '#10b981', scale: [1.5, 0.25, 1.5], solid: false, event: 'none' },
+    { id: 'win', name: 'Victory Goal', icon: '🏆', type: 'cylinder', color: '#fbbf24', scale: [2.2, 0.4, 2.2], solid: true, event: 'win', emissive: true },
+    { id: 'hazard', name: 'Lava / Hazard', icon: '☠️', type: 'box', color: '#ef4444', scale: [3, 0.4, 3], solid: false, event: 'hazard', emissive: true },
+    { id: 'bounce', name: 'Jump Pad', icon: '🚀', type: 'cylinder', color: '#22c55e', scale: [2, 0.35, 2], solid: true, event: 'bounce', power: 20, emissive: true },
+    { id: 'coin', name: 'Coin Pickup', icon: '🪙', type: 'torus', color: '#facc15', scale: [1, 1, 0.5], solid: false, event: 'coin', emissive: true },
+    { id: 'checkpoint', name: 'Checkpoint', icon: '🚩', type: 'box', color: '#38bdf8', scale: [2, 0.3, 2], solid: true, event: 'checkpoint', emissive: true },
+    { id: 'speed', name: 'Boost Pad', icon: '⚡', type: 'box', color: '#a855f7', scale: [2.5, 0.25, 4], solid: true, event: 'speed', power: 22, emissive: true },
+    { id: 'mover', name: 'Moving Platform', icon: '↔️', type: 'box', color: '#0ea5e9', scale: [3, 0.5, 3], solid: true, event: 'mover', power: 4 },
+    { id: 'spinner', name: 'Spinning Bar', icon: '🌀', type: 'box', color: '#f43f5e', scale: [6, 0.6, 0.6], solid: false, event: 'spinner', power: 3, emissive: true }
+  ],
+  lights: [
+    { id: 'pointlight', name: 'Point Light', icon: '💡', type: 'pointlight', color: '#ffd166', scale: [0.6, 0.6, 0.6], solid: false, event: 'none', intensity: 2.5 },
+    { id: 'spotlight', name: 'Beacon Light', icon: '🔦', type: 'pointlight', color: '#38bdf8', scale: [0.6, 0.6, 0.6], solid: false, event: 'none', intensity: 3.5 }
+  ]
+};
 
-    // --- 4. SPAWN PRIMITIVES & IMPORT 3D MODELS ---
-    window.spawnPrimitive = function(type, customData = null) {
-      let mesh;
-      const color = customData?.color || (type === 'goal' ? '#10b981' : type === 'light' ? '#f59e0b' : '#3b82f6');
-      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1 });
+// Camera & Input State
+let camYaw = 0.75, camPitch = 0.45, camDist = 18;
+const camTarget = new THREE.Vector3(0, 1, 0);
+let isRightDragging = false, lastMouseX = 0, lastMouseY = 0;
+let editorCamSpeed = 14;
+const keys = {};
 
-      if (type === 'box') {
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
-      } else if (type === 'ramp') {
-        const shape = new THREE.Shape();
-        shape.moveTo(-1, -1); shape.lineTo(1, -1); shape.lineTo(1, 1); shape.closePath();
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false });
-        geo.center();
-        mesh = new THREE.Mesh(geo, mat);
-      } else if (type === 'sphere') {
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 16), mat);
-      } else if (type === 'cylinder') {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2, 20), mat);
-      } else if (type === 'goal') {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.3, 24), mat);
-      } else if (type === 'light') {
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshBasicMaterial({ color: '#fde047' }));
-        const ptLight = new THREE.PointLight(color, 4, 25);
-        mesh.add(ptLight);
-      }
+// Player Simulation State
+const player = {
+  mesh: null,
+  pos: new THREE.Vector3(0, 2, 0),
+  vel: new THREE.Vector3(0, 0, 0),
+  spawn: new THREE.Vector3(0, 2, 0),
+  grounded: false,
+  coyoteTimer: 0,
+  jumpBuffer: 0,
+  score: 0,
+  time: 0,
+  won: false,
+  yaw: 0,
+  pitch: 0.25
+};
 
-      const actor = {
-        id: customData?.id || 'actor_' + Math.random().toString(36).slice(2, 8),
-        name: customData?.name || `${type.toUpperCase()}_${window.actors.length + 1}`,
-        type,
-        color,
-        solid: customData?.solid !== undefined ? customData.solid : (type !== 'light'),
-        trigger: customData?.trigger || (type === 'goal' ? 'win' : 'none'),
-        modelData: customData?.modelData || null,
-        mesh
-      };
+// Initialize Engine
+function initEngine() {
+  const canvas = document.getElementById('viewportCanvas');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(worldSettings.skyColor);
+  scene.fog = new THREE.FogExp2(worldSettings.skyColor, 0.008);
 
-      if (customData) {
-        mesh.position.set(...customData.pos);
-        mesh.rotation.set(...customData.rot);
-        mesh.scale.set(...customData.scl);
-      } else {
-        mesh.position.set(0, type === 'goal' ? 0.15 : 1, 0);
-      }
+  camera = new THREE.PerspectiveCamera(65, canvas.clientWidth / canvas.clientHeight, 0.1, 300);
 
-      mesh.userData.actor = actor;
-      scene.add(mesh);
-      window.actors.push(actor);
-      refreshOutliner();
-      selectActor(actor);
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perfSettings.pixelRatioCap));
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+  // Lighting
+  hemiLight = new THREE.HemisphereLight(0xbfe4ff, 0x1e293b, 1.05);
+  scene.add(hemiLight);
+
+  dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+  dirLight.position.set(24, 42, 18);
+  scene.add(dirLight);
+
+  // UE5 Editor Grid
+  gridHelper = new THREE.GridHelper(120, 60, 0x38bdf8, 0x1e293b);
+  scene.add(gridHelper);
+
+  // Transform Gizmo
+  transformControl = new THREE.TransformControls(camera, renderer.domElement);
+  transformControl.setTranslationSnap(0.5);
+  transformControl.setRotationSnap(THREE.MathUtils.degToRad(15));
+  transformControl.setScaleSnap(0.25);
+  transformControl.addEventListener('dragging-changed', (e) => {
+    if (!e.value && selectedActor) {
+      syncActorDataFromMesh(selectedActor);
+      updateInspectorUI();
+      pushUndoState();
       triggerAutoSave();
-      return actor;
-    };
-
-    window.handleModelUpload = async function(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const ext = file.name.split('.').pop().toLowerCase();
-      const reader = new FileReader();
-
-      reader.onload = function(e) {
-        const base64Data = e.target.result;
-        loadExternalModel(file.name, ext, base64Data, null);
-      };
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    };
-
-    function loadExternalModel(fileName, ext, base64Data, customData) {
-      const color = customData?.color || '#94a3b8';
-      const applySetup = (rootObj) => {
-        const actor = {
-          id: customData?.id || 'model_' + Math.random().toString(36).slice(2, 8),
-          name: customData?.name || fileName.replace(/\.[^/.]+$/, ''),
-          type: 'model_' + ext,
-          color,
-          solid: customData?.solid !== undefined ? customData.solid : true,
-          trigger: customData?.trigger || 'none',
-          modelData: { ext, base64: base64Data, fileName },
-          mesh: rootObj
-        };
-
-        if (customData) {
-          rootObj.position.set(...customData.pos);
-          rootObj.rotation.set(...customData.rot);
-          rootObj.scale.set(...customData.scl);
-        } else {
-          rootObj.position.set(0, 1, 0);
-        }
-
-        rootObj.traverse((child) => {
-          child.userData.actor = actor;
-          if (child.isMesh && ext === 'stl') {
-            child.material = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
-          }
-        });
-        rootObj.userData.actor = actor;
-
-        scene.add(rootObj);
-        window.actors.push(actor);
-        refreshOutliner();
-        if (!customData) selectActor(actor);
-        triggerAutoSave();
-      };
-
-      if (ext === 'stl') {
-        const loader = new STLLoader();
-        loader.load(base64Data, (geometry) => {
-          geometry.center();
-          geometry.computeVertexNormals();
-          const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color }));
-          applySetup(mesh);
-        });
-      } else {
-        const loader = new GLTFLoader();
-        loader.load(base64Data, (gltf) => {
-          applySetup(gltf.scene);
-        });
-      }
     }
-    // --- 5. SELECTION, OUTLINER & INSPECTOR SYNC ---
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-
-    canvas.addEventListener('pointerdown', (e) => {
-      if (isPlaying || e.button !== 0 || gizmo.dragging) return;
-      const rect = canvas.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, camera);
-      const meshes = window.actors.map(a => a.mesh);
-      const hits = raycaster.intersectObjects(meshes, true);
-
-      if (hits.length > 0) {
-        let obj = hits[0].object;
-        while (obj && !obj.userData.actor) obj = obj.parent;
-        if (obj && obj.userData.actor) selectActor(obj.userData.actor);
-      } else {
-        deselectActor();
-      }
-    });
-
-    function selectActor(actor) {
-      selectedActor = actor;
-      gizmo.attach(actor.mesh);
-      document.getElementById('inspectorEmpty').style.display = 'none';
-      document.getElementById('inspectorPanel').style.display = 'block';
-      syncInspectorFromActor(actor);
-      refreshOutliner();
+  });
+  transformControl.addEventListener('objectChange', () => {
+    if (selectedActor) {
+      syncActorDataFromMesh(selectedActor);
+      updateInspectorUI();
     }
+  });
+  scene.add(transformControl);
 
-    function deselectActor() {
-      selectedActor = null;
-      gizmo.detach();
-      document.getElementById('inspectorEmpty').style.display = 'block';
-      document.getElementById('inspectorPanel').style.display = 'none';
-      refreshOutliner();
-    }
+  // Player Mesh for 3rd Person Playtest
+  const pGeo = new THREE.BoxGeometry(0.85, 1.7, 0.85);
+  const pMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35 });
+  player.mesh = new THREE.Mesh(pGeo, pMat);
+  player.mesh.visible = false;
+  scene.add(player.mesh);
 
-    function syncInspectorFromActor(actor) {
-      document.getElementById('propName').value = actor.name;
-      document.getElementById('posX').value = actor.mesh.position.x.toFixed(2);
-      document.getElementById('posY').value = actor.mesh.position.y.toFixed(2);
-      document.getElementById('posZ').value = actor.mesh.position.z.toFixed(2);
+  setupViewportControls(canvas);
+  switchDrawerTab('primitives');
+  loadInitialProject();
+  updateEditorCamera();
+  requestAnimationFrame(animate);
+}
 
-      document.getElementById('rotX').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.x));
-      document.getElementById('rotY').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.y));
-      document.getElementById('rotZ').value = Math.round(THREE.MathUtils.radToDeg(actor.mesh.rotation.z));
+// Load initial project from URL preset, portal edit, or autosave
+function loadInitialProject() {
+  const params = new URLSearchParams(window.location.search);
+  const preset = params.get('preset');
+  const loadSource = params.get('load');
+  const autoplay = params.get('autoplay') === '1';
 
-      document.getElementById('sclX').value = actor.mesh.scale.x.toFixed(2);
-      document.getElementById('sclY').value = actor.mesh.scale.y.toFixed(2);
-      document.getElementById('sclZ').value = actor.mesh.scale.z.toFixed(2);
-
-      document.getElementById('propColor').value = actor.color;
-      document.getElementById('propSolid').checked = actor.solid;
-      document.getElementById('propTrigger').value = actor.trigger;
-    }
-
-    window.updateSelectedFromUI = function() {
-      if (!selectedActor) return;
-      selectedActor.name = document.getElementById('propName').value || 'Actor';
-      selectedActor.mesh.position.set(
-        parseFloat(document.getElementById('posX').value) || 0,
-        parseFloat(document.getElementById('posY').value) || 0,
-        parseFloat(document.getElementById('posZ').value) || 0
-      );
-      selectedActor.mesh.rotation.set(
-        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotX').value) || 0),
-        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotY').value) || 0),
-        THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotZ').value) || 0)
-      );
-      selectedActor.mesh.scale.set(
-        Math.max(0.05, parseFloat(document.getElementById('sclX').value) || 1),
-        Math.max(0.05, parseFloat(document.getElementById('sclY').value) || 1),
-        Math.max(0.05, parseFloat(document.getElementById('sclZ').value) || 1)
-      );
-
-      const newColor = document.getElementById('propColor').value;
-      selectedActor.color = newColor;
-      selectedActor.mesh.traverse((child) => {
-        if (child.isMesh && child.material && child.material.color) {
-          child.material.color.set(newColor);
-        }
-        if (child.isPointLight) child.color.set(newColor);
-      });
-
-      selectedActor.solid = document.getElementById('propSolid').checked;
-      selectedActor.trigger = document.getElementById('propTrigger').value;
-      refreshOutliner();
-      triggerAutoSave();
-    };
-
-    window.deleteSelectedActor = function() {
-      if (!selectedActor) return;
-      scene.remove(selectedActor.mesh);
-      window.actors = window.actors.filter(a => a.id !== selectedActor.id);
-      deselectActor();
-      triggerAutoSave();
-    };
-
-    function refreshOutliner() {
-      const list = document.getElementById('outlinerList');
-      document.getElementById('actorCount').textContent = window.actors.length;
-      list.innerHTML = '';
-      window.actors.forEach(actor => {
-        const li = document.createElement('li');
-        li.className = 'outliner-item' + (selectedActor && selectedActor.id === actor.id ? ' selected' : '');
-        li.innerHTML = `<span>${actor.name}</span><small style="opacity:0.7;">${actor.trigger !== 'none' ? actor.trigger : actor.type}</small>`;
-        li.onclick = () => selectActor(actor);
-        list.appendChild(li);
-      });
-    }
-
-    window.setGizmoMode = function(mode) {
-      gizmo.setMode(mode);
-      document.getElementById('gizmoMove').classList.toggle('active', mode === 'translate');
-      document.getElementById('gizmoRotate').classList.toggle('active', mode === 'rotate');
-      document.getElementById('gizmoScale').classList.toggle('active', mode === 'scale');
-    };
-
-    window.updateWorldSettings = function() {
-      const col = document.getElementById('skyColorInput').value;
-      scene.background.set(col);
-      scene.fog.color.set(col);
-      triggerAutoSave();
-    };
-
-    window.applyPerfPreset = function() {
-      const preset = document.getElementById('perfPreset').value;
-      if (preset === 'chromebook') {
-        renderer.setPixelRatio(1);
-        document.getElementById('viewDistanceInput').value = 110;
-      } else if (preset === 'balanced') {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-        document.getElementById('viewDistanceInput').value = 220;
-      } else {
-        renderer.setPixelRatio(window.devicePixelRatio);
-        document.getElementById('viewDistanceInput').value = 500;
-      }
-    };
-
-    // --- 6. FOLDER AUTO-SAVE (WINDOWS 11 / MAC / CHROMEBOOK) ---
-    function serializeProject() {
-      return {
-        version: '1.0',
-        skyColor: document.getElementById('skyColorInput').value,
-        cameraMode: document.getElementById('cameraModeSelect').value,
-        viewDistance: parseFloat(document.getElementById('viewDistanceInput').value) || 120,
-        actors: window.actors.map(a => ({
-          id: a.id,
-          name: a.name,
-          type: a.type,
-          color: a.color,
-          solid: a.solid,
-          trigger: a.trigger,
-          modelData: a.modelData,
-          pos: [a.mesh.position.x, a.mesh.position.y, a.mesh.position.z],
-          rot: [a.mesh.rotation.x, a.mesh.rotation.y, a.mesh.rotation.z],
-          scl: [a.mesh.scale.x, a.mesh.scale.y, a.mesh.scale.z]
-        }))
-      };
-    }
-
-    document.getElementById('btnPickFolder').addEventListener('click', async () => {
-      if (!window.showDirectoryPicker) {
-        alert('Your browser does not support direct folder access. Auto-save will continue in browser storage.');
-        return;
-      }
+  if (loadSource === 'portal') {
+    const raw = localStorage.getItem('gridless_editor_load_project');
+    if (raw) {
       try {
-        folderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        const statusEl = document.getElementById('saveStatus');
-        statusEl.textContent = `📁 Linked: ${folderHandle.name}`;
-        statusEl.classList.add('saved');
-
-        // Load existing project.gridless.json if present in chosen folder
-        try {
-          const fileHandle = await folderHandle.getFileHandle('project.gridless.json');
-          const file = await fileHandle.getFile();
-          const text = await file.text();
-          if (text && confirm('Found project.gridless.json in this folder. Load it now?')) {
-            loadProjectData(JSON.parse(text));
-            return;
-          }
-        } catch (_) { /* No existing file yet, will create on save */ }
-
-        triggerAutoSave(true);
-      } catch (err) {
-        console.warn('Folder picker cancelled:', err);
-      }
-    });
-
-    function triggerAutoSave(immediate = false) {
-      clearTimeout(saveTimeout);
-      saveTimeout = setTimeout(async () => {
-        const dataStr = JSON.stringify(serializeProject(), null, 2);
-        localStorage.setItem('gridless_autosave_backup', dataStr);
-
-        if (folderHandle) {
-          try {
-            const fileHandle = await folderHandle.getFileHandle('project.gridless.json', { create: true });
-            const writable = await fileHandle.createWritable();
-            await writable.write(dataStr);
-            await writable.close();
-            const statusEl = document.getElementById('saveStatus');
-            statusEl.textContent = `✓ Saved to ${folderHandle.name} (${new Date().toLocaleTimeString()})`;
-            statusEl.classList.add('saved');
-          } catch (e) {
-            console.error('Folder write error:', e);
-          }
-        }
-      }, immediate ? 10 : 600);
-    }
-    // --- 7. LOAD PROJECT & STARTER LEVEL ---
-    function loadProjectData(data) {
-      window.actors.forEach(a => scene.remove(a.mesh));
-      window.actors = [];
-      deselectActor();
-
-      if (data.skyColor) {
-        document.getElementById('skyColorInput').value = data.skyColor;
-        updateWorldSettings();
-      }
-      if (data.cameraMode) document.getElementById('cameraModeSelect').value = data.cameraMode;
-      if (data.viewDistance) document.getElementById('viewDistanceInput').value = data.viewDistance;
-
-      (data.actors || []).forEach(item => {
-        if (item.modelData) {
-          loadExternalModel(item.modelData.fileName, item.modelData.ext, item.modelData.base64, item);
-        } else {
-          spawnPrimitive(item.type, item);
-        }
-      });
-    }
-
-    function buildStarterArena() {
-      const floor = spawnPrimitive('box');
-      floor.name = 'Main_Floor';
-      floor.mesh.position.set(0, -0.5, 0);
-      floor.mesh.scale.set(14, 0.5, 14);
-      floor.color = '#1e293b';
-      floor.mesh.material.color.set('#1e293b');
-
-      const step1 = spawnPrimitive('box');
-      step1.name = 'Platform_1';
-      step1.mesh.position.set(0, 1.2, -6);
-      step1.mesh.scale.set(3, 0.5, 3);
-
-      const goal = spawnPrimitive('goal');
-      goal.name = 'Finish_Pad';
-      goal.mesh.position.set(0, 2.5, -13);
-      refreshOutliner();
-    }
-
-    // --- 8. PLAY-IN-EDITOR CONTROLLER & PHYSICS ---
-    const playerMesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.45, 1.0, 8, 12),
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.4 })
-    );
-    playerMesh.visible = false;
-    scene.add(playerMesh);
-
-    const keys = {};
-    window.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (!isPlaying && document.activeElement.tagName !== 'INPUT') {
-        if (e.code === 'KeyW') setGizmoMode('translate');
-        if (e.code === 'KeyE') setGizmoMode('rotate');
-        if (e.code === 'KeyR') setGizmoMode('scale');
-        if (e.code === 'Delete' || e.code === 'Backspace') deleteSelectedActor();
-      }
-    });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    let playerVel = new THREE.Vector3();
-    let isGrounded = false;
-    let playerScore = 0;
-
-    window.togglePlayMode = function() {
-      isPlaying = !isPlaying;
-      const btn = document.getElementById('btnPlayToggle');
-      const hint = document.getElementById('viewportHint');
-
-      if (isPlaying) {
-        deselectActor();
-        gizmo.visible = false;
-        gridHelper.visible = false;
-        playerMesh.position.set(0, 3, 5);
-        playerVel.set(0, 0, 0);
-        playerScore = 0;
-        playerMesh.visible = (document.getElementById('cameraModeSelect').value === 'third');
-        orbit.enabled = false;
-        btn.textContent = '⏹ STOP PLAY';
-        btn.className = 'btn btn-stop';
-        hint.textContent = 'PLAY MODE: WASD / Arrows Move • Space Jump • R Respawn';
-      } else {
-        gizmo.visible = true;
-        gridHelper.visible = true;
-        playerMesh.visible = false;
-        orbit.enabled = true;
-        window.actors.forEach(a => { a.mesh.visible = true; a.collected = false; });
-        camera.position.set(14, 12, 18);
-        orbit.target.set(0, 0, 0);
-        btn.textContent = '▶ PLAY IN EDITOR';
-        btn.className = 'btn btn-play';
-        hint.textContent = 'EDITOR: Click Select • Right-Drag Orbit • Scroll Zoom • W/E/R Gizmos • Del Remove';
-      }
-    };
-
-    function updateGameplay(dt) {
-      if (keys['KeyR']) {
-        playerMesh.position.set(0, 3, 5);
-        playerVel.set(0, 0, 0);
-      }
-
-      const speed = 10;
-      let moveX = 0, moveZ = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
-      if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
-      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
-      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
-
-      const moveDir = new THREE.Vector3(moveX, 0, moveZ).normalize();
-      playerVel.x = moveDir.x * speed;
-      playerVel.z = moveDir.z * speed;
-
-      if (keys['Space'] && isGrounded) {
-        playerVel.y = 11.5;
-        isGrounded = false;
-      }
-
-      playerVel.y -= 26 * dt; // Gravity
-      playerMesh.position.addScaledVector(playerVel, dt);
-
-      if (playerMesh.position.y < -25) {
-        playerMesh.position.set(0, 3, 5);
-        playerVel.set(0, 0, 0);
-      }
-
-      // Simple AABB Collision & Triggers
-      isGrounded = false;
-      const pBox = new THREE.Box3().setFromCenterAndSize(playerMesh.position, new THREE.Vector3(0.9, 1.9, 0.9));
-
-      for (const actor of window.actors) {
-        if (actor.collected) continue;
-        const aBox = new THREE.Box3().setFromObject(actor.mesh);
-        if (pBox.intersectsBox(aBox)) {
-          if (actor.trigger === 'win') {
-            alert(`🏆 Level Complete! Final Score: ${playerScore}`);
-            togglePlayMode();
-            return;
-          } else if (actor.trigger === 'respawn') {
-            playerMesh.position.set(0, 3, 5);
-            playerVel.set(0, 0, 0);
-            return;
-          } else if (actor.trigger === 'bounce') {
-            playerVel.y = 18;
-            isGrounded = false;
-          } else if (actor.trigger === 'coin') {
-            actor.collected = true;
-            actor.mesh.visible = false;
-            playerScore += 10;
-          }
-
-          if (actor.solid && playerVel.y <= 0 && playerMesh.position.y >= aBox.max.y - 0.6) {
-            playerMesh.position.y = aBox.max.y + 0.95;
-            playerVel.y = 0;
-            isGrounded = true;
-          }
-        }
-      }
-
-      // Camera Follow
-      const camMode = document.getElementById('cameraModeSelect').value;
-      if (camMode === 'first') {
-        camera.position.copy(playerMesh.position).add(new THREE.Vector3(0, 0.7, 0));
-        camera.lookAt(camera.position.x + moveDir.x, camera.position.y, camera.position.z + (moveDir.z || -1));
-      } else {
-        const targetCam = playerMesh.position.clone().add(new THREE.Vector3(0, 5.5, 9.5));
-        camera.position.lerp(targetCam, 0.14);
-        camera.lookAt(playerMesh.position.x, playerMesh.position.y + 0.8, playerMesh.position.z);
-      }
-    }
-
-    // --- 9. CHROMEBOOK FRUSTUM & VIEW DISTANCE CULLING LOOP ---
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-
-      if (isPlaying) {
-        updateGameplay(dt);
-      } else {
-        orbit.update();
-      }
-
-      // Only render actors inside Camera Frustum & Max View Distance
-      camera.updateMatrixWorld();
-      projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      frustum.setFromProjectionMatrix(projScreenMatrix);
-      const maxDist = parseFloat(document.getElementById('viewDistanceInput').value) || 120;
-
-      let renderedCount = 0;
-      for (const actor of window.actors) {
-        if (actor.collected) continue;
-        const dist = camera.position.distanceTo(actor.mesh.position);
-        boundingSphere.center.copy(actor.mesh.position);
-        boundingSphere.radius = Math.max(actor.mesh.scale.x, actor.mesh.scale.y, actor.mesh.scale.z) * 2.5;
-
-        const inView = dist <= maxDist && frustum.intersectsSphere(boundingSphere);
-        actor.mesh.visible = inView;
-        if (inView) renderedCount++;
-      }
-
-      document.getElementById('cullStats').textContent = `${renderedCount} / ${window.actors.length} Rendered`;
-      renderer.render(scene, camera);
-    }
-
-    // --- 10. SAVE TO PORTAL & STANDALONE .HTML EXPORT ---
-    function generateStandaloneGameHTML(title, author, desc) {
-      const projectJSON = JSON.stringify(serializeProject());
-      return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>${title} — Gridless 3D</title>
-<style>body{margin:0;overflow:hidden;background:#0b0d12;font-family:sans-serif;color:#fff}#hud{position:fixed;top:12px;left:12px;background:rgba(0,0,0,0.65);padding:8px 14px;border-radius:6px;font-size:14px;z-index:10}</style>
-<script type="importmap">{"imports":{"three":"https://unpkg.com","three/addons/":"https://unpkg.com"}}<\/script>
-</head><body>
-<div id="hud"><strong>${title}</strong> by ${author} • Score: <span id="sc">0</span> • WASD/Arrows + Space</div>
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {STLLoader} from 'three/addons/loaders/STLLoader.js';
-const DATA = ${projectJSON};
-const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
-document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene();scene.background=new THREE.Color(DATA.skyColor);scene.fog=new THREE.Fog(DATA.skyColor,60,DATA.viewDistance||120);
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,1000);
-scene.add(new THREE.HemisphereLight(0xddeeff,0x222834,1.1));
-const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(25,45,20);scene.add(dl);
-const actors=[];
-DATA.actors.forEach(a=>{
-  const mat=new THREE.MeshStandardMaterial({color:a.color,roughness:0.6});
-  const finish=(obj)=>{obj.position.set(...a.pos);obj.rotation.set(...a.rot);obj.scale.set(...a.scl);scene.add(obj);actors.push({...a,mesh:obj});};
-  if(a.modelData&&a.modelData.ext==='stl'){new STLLoader().load(a.modelData.base64,g=>{g.center();g.computeVertexNormals();finish(new THREE.Mesh(g,mat));});}
-  else if(a.modelData){new GLTFLoader().load(a.modelData.base64,g=>finish(g.scene));}
-  else if(a.type==='sphere'){finish(new THREE.Mesh(new THREE.SphereGeometry(1.2,20,16),mat));}
-  else if(a.type==='cylinder'||a.type==='goal'){finish(new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.5,20),mat));}
-  else{finish(new THREE.Mesh(new THREE.BoxGeometry(2,2,2),mat));}
-});
-const player=new THREE.Mesh(new THREE.CapsuleGeometry(0.45,1,8,12),new THREE.MeshStandardMaterial({color:'#38bdf8'}));
-player.position.set(0,3,5);player.visible=(DATA.cameraMode!=='first');scene.add(player);
-const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
-let vel=new THREE.Vector3(),grounded=false,score=0;
-const frustum=new THREE.Frustum(),psm=new THREE.Matrix4(),bs=new THREE.Sphere(),clock=new THREE.Clock();
-function loop(){
-  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),0.05);
-  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
-  let mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
-  const dir=new THREE.Vector3(mx,0,mz).normalize();
-  vel.x=dir.x*10;vel.z=dir.z*10;
-  if(keys.Space&&grounded){vel.y=11.5;grounded=false;}
-  vel.y-=26*dt;player.position.addScaledVector(vel,dt);
-  if(player.position.y<-25){player.position.set(0,3,5);vel.set(0,0,0);}
-  grounded=false;const pBox=new THREE.Box3().setFromCenterAndSize(player.position,new THREE.Vector3(0.9,1.9,0.9));
-  for(const a of actors){
-    if(a.collected)continue;const aBox=new THREE.Box3().setFromObject(a.mesh);
-    if(pBox.intersectsBox(aBox)){
-      if(a.trigger==='win'){alert('You Win! Score: '+score);player.position.set(0,3,5);vel.set(0,0,0);}
-      if(a.trigger==='respawn'){player.position.set(0,3,5);vel.set(0,0,0);}
-      if(a.trigger==='bounce'){vel.y=18;grounded=false;}
-      if(a.trigger==='coin'){a.collected=true;a.mesh.visible=false;score+=10;document.getElementById('sc').textContent=score;}
-      if(a.solid&&vel.y<=0&&player.position.y>=aBox.max.y-0.6){player.position.y=aBox.max.y+0.95;vel.y=0;grounded=true;}
+        importProjectData(JSON.parse(raw), false);
+        setStatus('Loaded project from Made By You');
+        if (autoplay) togglePlayMode();
+        return;
+      } catch (e) {}
     }
   }
-  if(DATA.cameraMode==='first'){camera.position.copy(player.position).add(new THREE.Vector3(0,0.7,0));camera.lookAt(camera.position.x+dir.x,camera.position.y,camera.position.z+(dir.z||-1));}
-  else{camera.position.lerp(player.position.clone().add(new THREE.Vector3(0,5.5,9.5)),0.14);camera.lookAt(player.position.x,player.position.y+0.8,player.position.z);}
-  camera.updateMatrixWorld();psm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(psm);
-  for(const a of actors){if(a.collected)continue;bs.center.copy(a.mesh.position);bs.radius=Math.max(...a.scl)*2.5;a.mesh.visible=camera.position.distanceTo(a.mesh.position)<=(DATA.viewDistance||120)&&frustum.intersectsSphere(bs);}
-  renderer.render(scene,camera);
+
+  if (preset) {
+    loadPreset(preset, false);
+    if (autoplay) setTimeout(() => togglePlayMode(), 150);
+    return;
+  }
+
+  const saved = localStorage.getItem(AUTOSAVE_KEY);
+  if (saved) {
+    try {
+      importProjectData(JSON.parse(saved), false);
+      setStatus('Restored auto-saved session');
+      return;
+    } catch (e) {}
+  }
+
+  loadPreset('island', false);
 }
-onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
-loop();
-<\/script></body></html>`;
+
+// Actor Creation & Management
+function createActor(opts, recordUndo = true) {
+  const id = opts.id || ('actor_' + Math.random().toString(36).slice(2, 9));
+  const type = opts.type || 'box';
+  const color = opts.color || '#3b82f6';
+  const roughness = opts.roughness !== undefined ? opts.roughness : 0.55;
+  const emissive = !!opts.emissive;
+
+  let mesh;
+  if (type === 'custom' && opts.customGeoData) {
+    const geo = buildGeometryFromSerialized(opts.customGeoData);
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness,
+      emissive: emissive ? new THREE.Color(color) : new THREE.Color(0x000000),
+      emissiveIntensity: emissive ? 0.5 : 0
+    });
+    mesh = new THREE.Mesh(geo, mat);
+  } else if (type === 'pointlight') {
+    const mat = new THREE.MeshBasicMaterial({ color });
+    mesh = new THREE.Mesh(SHARED_GEOS.sphere, mat);
+    const light = new THREE.PointLight(color, opts.intensity || 2.5, 28);
+    mesh.add(light);
+    mesh.userData.light = light;
+  } else {
+    const geoKey = (type === 'spawn') ? 'cylinder' : (SHARED_GEOS[type] ? type : 'box');
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness,
+      emissive: emissive ? new THREE.Color(color) : new THREE.Color(0x000000),
+      emissiveIntensity: emissive ? 0.45 : 0
+    });
+    mesh = new THREE.Mesh(SHARED_GEOS[geoKey], mat);
+  }
+
+  const pos = opts.pos || [0, 0.5, 0];
+  const rot = opts.rot || [0, 0, 0];
+  const scale = opts.scale || [2, 1, 2];
+
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  mesh.rotation.set(
+    THREE.MathUtils.degToRad(rot[0]),
+    THREE.MathUtils.degToRad(rot[1]),
+    THREE.MathUtils.degToRad(rot[2])
+  );
+  mesh.scale.set(scale[0], scale[1], scale[2]);
+  scene.add(mesh);
+
+  const actor = {
+    id,
+    name: opts.name || (type.charAt(0).toUpperCase() + type.slice(1) + '_' + (actors.length + 1)),
+    type,
+    pos: [...pos],
+    rot: [...rot],
+    scale: [...scale],
+    color,
+    roughness,
+    emissive,
+    intensity: opts.intensity || 2.5,
+    solid: opts.solid !== undefined ? opts.solid : (type !== 'pointlight' && type !== 'spawn'),
+    event: opts.event || 'none',
+    eventPower: opts.eventPower !== undefined ? opts.eventPower : (opts.power || 18),
+    customGeoData: opts.customGeoData || null,
+    mesh,
+    basePos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+    collected: false
+  };
+
+  mesh.userData.actor = actor;
+  actors.push(actor);
+  renderOutliner();
+
+  if (recordUndo) {
+    pushUndoState();
+    triggerAutoSave();
+  }
+  return actor;
+}
+
+function spawnFromCatalog(item) {
+  if (isPlaying) return;
+  const forward = new THREE.Vector3();
+  camera.getWorldDirection(forward);
+  forward.y = 0;
+  if (forward.lengthSq() < 0.001) forward.set(0, 0, -1);
+  forward.normalize();
+
+  const spawnPos = camera.position.clone().addScaledVector(forward, 8);
+  const snap = Number(document.getElementById('snapSelect').value) || 0.5;
+  const sx = Math.round(spawnPos.x / snap) * snap;
+  const sz = Math.round(spawnPos.z / snap) * snap;
+  const sy = Math.max(0.5, Math.round(Math.max(0.5, spawnPos.y - 2) / snap) * snap);
+
+  const actor = createActor({
+    name: item.name + '_' + (actors.length + 1),
+    type: item.type,
+    pos: [sx, sy, sz],
+    rot: [0, 0, 0],
+    scale: [...item.scale],
+    color: item.color,
+    emissive: !!item.emissive,
+    solid: item.solid,
+    event: item.event,
+    eventPower: item.power || 18,
+    intensity: item.intensity || 2.5
+  });
+  selectActor(actor);
+  setStatus('Spawned ' + actor.name);
+}
+
+function selectActor(actor) {
+  selectedActor = actor;
+  if (actor && !isPlaying) {
+    transformControl.attach(actor.mesh);
+    document.getElementById('noSelectionBox').style.display = 'none';
+    document.getElementById('actorInspector').style.display = 'block';
+    updateInspectorUI();
+  } else {
+    transformControl.detach();
+    document.getElementById('noSelectionBox').style.display = 'block';
+    document.getElementById('actorInspector').style.display = 'none';
+  }
+  renderOutliner();
+}
+
+function syncActorDataFromMesh(actor) {
+  actor.pos = [
+    Number(actor.mesh.position.x.toFixed(3)),
+    Number(actor.mesh.position.y.toFixed(3)),
+    Number(actor.mesh.position.z.toFixed(3))
+  ];
+  actor.rot = [
+    Number(THREE.MathUtils.radToDeg(actor.mesh.rotation.x).toFixed(1)),
+    Number(THREE.MathUtils.radToDeg(actor.mesh.rotation.y).toFixed(1)),
+    Number(THREE.MathUtils.radToDeg(actor.mesh.rotation.z).toFixed(1))
+  ];
+  actor.scale = [
+    Number(actor.mesh.scale.x.toFixed(3)),
+    Number(actor.mesh.scale.y.toFixed(3)),
+    Number(actor.mesh.scale.z.toFixed(3))
+  ];
+  actor.basePos.set(actor.pos[0], actor.pos[1], actor.pos[2]);
+}
+
+function updateInspectorUI() {
+  if (!selectedActor) return;
+  document.getElementById('propName').value = selectedActor.name;
+  document.getElementById('propTypeTag').textContent = selectedActor.type.toUpperCase();
+
+  document.getElementById('posX').value = selectedActor.pos[0];
+  document.getElementById('posY').value = selectedActor.pos[1];
+  document.getElementById('posZ').value = selectedActor.pos[2];
+
+  document.getElementById('rotX').value = selectedActor.rot[0];
+  document.getElementById('rotY').value = selectedActor.rot[1];
+  document.getElementById('rotZ').value = selectedActor.rot[2];
+
+  document.getElementById('sclX').value = selectedActor.scale[0];
+  document.getElementById('sclY').value = selectedActor.scale[1];
+  document.getElementById('sclZ').value = selectedActor.scale[2];
+
+  document.getElementById('propColor').value = selectedActor.color;
+  document.getElementById('propRoughness').value = selectedActor.roughness;
+  document.getElementById('propEmissive').checked = selectedActor.emissive;
+  document.getElementById('propSolid').checked = selectedActor.solid;
+  document.getElementById('propEvent').value = selectedActor.event;
+  document.getElementById('propEventPower').value = selectedActor.eventPower;
+
+  const isLight = selectedActor.type === 'pointlight';
+  document.getElementById('lightIntensityRow').style.display = isLight ? 'flex' : 'none';
+  if (isLight) document.getElementById('propIntensity').value = selectedActor.intensity;
+}
+
+function applyInspectorToActor() {
+  if (!selectedActor) return;
+  selectedActor.name = document.getElementById('propName').value || 'Actor';
+  selectedActor.pos = [
+    parseFloat(document.getElementById('posX').value) || 0,
+    parseFloat(document.getElementById('posY').value) || 0,
+    parseFloat(document.getElementById('posZ').value) || 0
+  ];
+  selectedActor.rot = [
+    parseFloat(document.getElementById('rotX').value) || 0,
+    parseFloat(document.getElementById('rotY').value) || 0,
+    parseFloat(document.getElementById('rotZ').value) || 0
+  ];
+  selectedActor.scale = [
+    Math.max(0.05, parseFloat(document.getElementById('sclX').value) || 1),
+    Math.max(0.05, parseFloat(document.getElementById('sclY').value) || 1),
+    Math.max(0.05, parseFloat(document.getElementById('sclZ').value) || 1)
+  ];
+
+  selectedActor.color = document.getElementById('propColor').value;
+  selectedActor.roughness = parseFloat(document.getElementById('propRoughness').value);
+  selectedActor.emissive = document.getElementById('propEmissive').checked;
+  selectedActor.solid = document.getElementById('propSolid').checked;
+  selectedActor.event = document.getElementById('propEvent').value;
+  selectedActor.eventPower = parseFloat(document.getElementById('propEventPower').value) || 18;
+
+  const m = selectedActor.mesh;
+  m.position.set(...selectedActor.pos);
+  m.rotation.set(
+    THREE.MathUtils.degToRad(selectedActor.rot[0]),
+    THREE.MathUtils.degToRad(selectedActor.rot[1]),
+    THREE.MathUtils.degToRad(selectedActor.rot[2])
+  );
+  m.scale.set(...selectedActor.scale);
+  selectedActor.basePos.set(...selectedActor.pos);
+
+  if (selectedActor.type === 'pointlight') {
+    selectedActor.intensity = parseFloat(document.getElementById('propIntensity').value) || 2;
+    m.material.color.set(selectedActor.color);
+    if (m.userData.light) {
+      m.userData.light.color.set(selectedActor.color);
+      m.userData.light.intensity = selectedActor.intensity;
+    }
+  } else {
+    m.material.color.set(selectedActor.color);
+    m.material.roughness = selectedActor.roughness;
+    m.material.emissive.set(selectedActor.emissive ? selectedActor.color : '#000000');
+    m.material.emissiveIntensity = selectedActor.emissive ? 0.45 : 0;
+  }
+
+  renderOutliner();
+  pushUndoState();
+  triggerAutoSave();
+}
+
+function deleteSelectedActor() {
+  if (!selectedActor || isPlaying) return;
+  const idx = actors.indexOf(selectedActor);
+  if (idx !== -1) {
+    scene.remove(selectedActor.mesh);
+    actors.splice(idx, 1);
+  }
+  selectActor(null);
+  pushUndoState();
+  triggerAutoSave();
+}
+
+function duplicateSelected() {
+  if (!selectedActor || isPlaying) return;
+  const copy = createActor({
+    name: selectedActor.name + '_Copy',
+    type: selectedActor.type,
+    pos: [selectedActor.pos[0] + 1.5, selectedActor.pos[1], selectedActor.pos[2] + 1.5],
+    rot: [...selectedActor.rot],
+    scale: [...selectedActor.scale],
+    color: selectedActor.color,
+    roughness: selectedActor.roughness,
+    emissive: selectedActor.emissive,
+    intensity: selectedActor.intensity,
+    solid: selectedActor.solid,
+    event: selectedActor.event,
+    eventPower: selectedActor.eventPower,
+    customGeoData: selectedActor.customGeoData
+  });
+  selectActor(copy);
+  setStatus('Duplicated ' + copy.name);
+}
+
+function focusSelected() {
+  if (!selectedActor) return;
+  camTarget.copy(selectedActor.mesh.position);
+  camDist = Math.max(6, selectedActor.mesh.scale.length() * 2.2);
+  updateEditorCamera();
+}
+
+// Undo / Redo Stack
+function serializeProject() {
+  return {
+    version: 2,
+    worldSettings: { ...worldSettings },
+    perfSettings: { ...perfSettings },
+    actors: actors.map(a => ({
+      id: a.id,
+      name: a.name,
+      type: a.type,
+      pos: [...a.pos],
+      rot: [...a.rot],
+      scale: [...a.scale],
+      color: a.color,
+      roughness: a.roughness,
+      emissive: a.emissive,
+      intensity: a.intensity,
+      solid: a.solid,
+      event: a.event,
+      eventPower: a.eventPower,
+      customGeoData: a.customGeoData
+    }))
+  };
+}
+
+function pushUndoState() {
+  undoStack.push(JSON.stringify(serializeProject()));
+  if (undoStack.length > 35) undoStack.shift();
+  redoStack.length = 0;
+}
+
+function undo() {
+  if (undoStack.length <= 1 || isPlaying) return;
+  const current = undoStack.pop();
+  redoStack.push(current);
+  const prev = JSON.parse(undoStack[undoStack.length - 1]);
+  importProjectData(prev, false);
+  setStatus('Undo');
+}
+
+function redo() {
+  if (!redoStack.length || isPlaying) return;
+  const nextStr = redoStack.pop();
+  undoStack.push(nextStr);
+  importProjectData(JSON.parse(nextStr), false);
+  setStatus('Redo');
+}
+
+function importProjectData(data, recordUndo = true) {
+  actors.forEach(a => scene.remove(a.mesh));
+  actors = [];
+  selectActor(null);
+
+  if (data.worldSettings) {
+    Object.assign(worldSettings, data.worldSettings);
+    document.getElementById('worldSkyColor').value = worldSettings.skyColor;
+    document.getElementById('worldFogRange').value = Math.round((worldSettings.fogDensity || 0.35) * 100);
+    document.getElementById('worldGravity').value = worldSettings.gravity || 26;
+    setPlayerViewMode(worldSettings.playerView || '3rd');
+    updateWorldSettings(false);
+  }
+
+  (data.actors || []).forEach(a => createActor(a, false));
+  if (recordUndo) pushUndoState();
+  renderOutliner();
+}
+
+// 3D Model Importer (.GLB, .GLTF, .STL)
+function import3DModelFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const buffer = reader.result;
+    if (ext === 'stl') {
+      const loader = new THREE.STLLoader();
+      const geo = loader.parse(buffer);
+      normalizeImportedGeometry(geo);
+      const customGeoData = serializeGeometry(geo);
+      const actor = createActor({
+        name: file.name.replace(/\.[^.]+$/, ''),
+        type: 'custom',
+        pos: [0, 1.5, 0],
+        scale: [2, 2, 2],
+        color: '#38bdf8',
+        customGeoData
+      });
+      selectActor(actor);
+      setStatus('Imported STL: ' + file.name);
+    } else if (ext === 'glb' || ext === 'gltf') {
+      const loader = new THREE.GLTFLoader();
+      loader.parse(buffer, '', (gltf) => {
+        let foundGeo = null;
+        gltf.scene.traverse(child => {
+          if (!foundGeo && child.isMesh && child.geometry) {
+            foundGeo = child.geometry.clone();
+          }
+        });
+        if (!foundGeo) {
+          alert('No mesh geometry found in GLTF/GLB file.');
+          return;
+        }
+        normalizeImportedGeometry(foundGeo);
+        const customGeoData = serializeGeometry(foundGeo);
+        const actor = createActor({
+          name: file.name.replace(/\.[^.]+$/, ''),
+          type: 'custom',
+          pos: [0, 1.5, 0],
+          scale: [2, 2, 2],
+          color: '#a78bfa',
+          customGeoData
+        });
+        selectActor(actor);
+        setStatus('Imported GLTF/GLB: ' + file.name);
+      });
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function normalizeImportedGeometry(geo) {
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  const center = new THREE.Vector3();
+  box.getCenter(center);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  geo.translate(-center.x, -center.y, -center.z);
+  geo.scale(1 / maxDim, 1 / maxDim, 1 / maxDim);
+  geo.computeVertexNormals();
+}
+
+function serializeGeometry(geo) {
+  const nonIndexed = geo.index ? geo.toNonIndexed() : geo;
+  const posAttr = nonIndexed.getAttribute('position');
+  return Array.from(posAttr.array).map(v => Number(v.toFixed(4)));
+}
+
+function buildGeometryFromSerialized(arr) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Presets
+function newBlankLevel() {
+  if (!confirm('Clear current scene and start a blank level?')) return;
+  importProjectData({
+    worldSettings: { skyColor: '#152238', fogDensity: 0.35, gravity: 26, playerView: '3rd' },
+    actors: [
+      { name: 'Baseplate', type: 'box', pos: [0, -0.5, 0], scale: [30, 1, 30], color: '#1e293b', solid: true, event: 'none' },
+      { name: 'PlayerSpawn', type: 'spawn', pos: [0, 0.2, 0], scale: [1.5, 0.25, 1.5], color: '#10b981', solid: false, event: 'none' }
+    ]
+  }, true);
+  triggerAutoSave();
+}
+
+function loadPreset(name, recordUndo = true) {
+  if (name === 'obby') {
+    importProjectData({
+      worldSettings: { skyColor: '#0f172a', fogDensity: 0.25, gravity: 26, playerView: '3rd' },
+      actors: [
+        { name: 'StartPlatform', type: 'box', pos: [0, 0, 0], scale: [6, 1, 6], color: '#1e293b', solid: true, event: 'none' },
+        { name: 'PlayerSpawn', type: 'spawn', pos: [0, 0.6, 0], scale: [1.5, 0.25, 1.5], color: '#10b981', solid: false, event: 'none' },
+        { name: 'LavaFloor', type: 'box', pos: [0, -6, -24], scale: [60, 1, 90], color: '#ef4444', solid: false, event: 'hazard', emissive: true },
+        { name: 'Step1', type: 'box', pos: [0, 0.5, -7], scale: [3, 0.8, 3], color: '#3b82f6', solid: true, event: 'none' },
+        { name: 'Coin1', type: 'torus', pos: [0, 2.2, -7], scale: [1, 1, 0.5], color: '#facc15', solid: false, event: 'coin', emissive: true },
+        { name: 'Step2', type: 'box', pos: [3, 1.5, -13], scale: [3, 0.8, 3], color: '#3b82f6', solid: true, event: 'none' },
+        { name: 'JumpPad1', type: 'cylinder', pos: [3, 2.1, -13], scale: [1.8, 0.3, 1.8], color: '#22c55e', solid: true, event: 'bounce', eventPower: 22, emissive: true },
+        { name: 'HighDeck', type: 'box', pos: [0, 7, -21], scale: [6, 1, 6], color: '#334155', solid: true, event: 'none' },
+        { name: 'Checkpoint1', type: 'box', pos: [0, 7.65, -21], scale: [2, 0.3, 2], color: '#38bdf8', solid: true, event: 'checkpoint', emissive: true },
+        { name: 'MovingBridge', type: 'box', pos: [0, 7, -29], scale: [3.5, 0.6, 3.5], color: '#0ea5e9', solid: true, event: 'mover', eventPower: 5 },
+        { name: 'VictoryPlatform', type: 'box', pos: [0, 7.5, -38], scale: [7, 1, 7], color: '#1e293b', solid: true, event: 'none' },
+        { name: 'VictoryGoal', type: 'cylinder', pos: [0, 8.2, -38], scale: [2.4, 0.4, 2.4], color: '#fbbf24', solid: true, event: 'win', emissive: true }
+      ]
+    }, recordUndo);
+  } else if (name === 'gauntlet') {
+    importProjectData({
+      worldSettings: { skyColor: '#090919', fogDensity: 0.3, gravity: 26, playerView: '1st' },
+      actors: [
+        { name: 'ArenaFloor', type: 'box', pos: [0, -0.5, -20], scale: [14, 1, 64], color: '#18182b', solid: true, event: 'none' },
+        { name: 'PlayerSpawn', type: 'spawn', pos: [0, 0.2, 6], scale: [1.5, 0.25, 1.5], color: '#10b981', solid: false, event: 'none' },
+        { name: 'SpeedBoost', type: 'box', pos: [0, 0.15, -2], scale: [3, 0.25, 4], color: '#a855f7', solid: true, event: 'speed', eventPower: 24, emissive: true },
+        { name: 'Spinner1', type: 'box', pos: [0, 0.8, -12], scale: [11, 0.7, 0.7], color: '#f43f5e', solid: false, event: 'spinner', eventPower: 3.2, emissive: true },
+        { name: 'Spinner2', type: 'box', pos: [0, 0.8, -26], scale: [11, 0.7, 0.7], color: '#f43f5e', solid: false, event: 'spinner', eventPower: -3.8, emissive: true },
+        { name: 'Core1', type: 'torus', pos: [-3, 1.4, -19], scale: [1, 1, 0.5], color: '#facc15', solid: false, event: 'coin', emissive: true },
+        { name: 'Core2', type: 'torus', pos: [3, 1.4, -33], scale: [1, 1, 0.5], color: '#facc15', solid: false, event: 'coin', emissive: true },
+        { name: 'FinishGoal', type: 'cylinder', pos: [0, 0.25, -45], scale: [3, 0.4, 3], color: '#fbbf24', solid: true, event: 'win', emissive: true }
+      ]
+    }, recordUndo);
+  } else {
+    importProjectData({
+      worldSettings: { skyColor: '#152238', fogDensity: 0.35, gravity: 26, playerView: '3rd' },
+      actors: [
+        { name: 'MainIsland', type: 'box', pos: [0, -0.5, 0], scale: [26, 1, 26], color: '#1e293b', solid: true, event: 'none' },
+        { name: 'PlayerSpawn', type: 'spawn', pos: [0, 0.2, 6], scale: [1.6, 0.25, 1.6], color: '#10b981', solid: false, event: 'none' },
+        { name: 'RampUp', type: 'ramp', pos: [-6, 1.25, 0], scale: [4, 2.5, 6], color: '#6366f1', solid: true, event: 'none' },
+        { name: 'UpperDeck', type: 'box', pos: [-6, 2.0, -7], scale: [6, 1, 8], color: '#334155', solid: true, event: 'none' },
+        { name: 'JumpPad', type: 'cylinder', pos: [5, 0.2, 2], scale: [2.2, 0.35, 2.2], color: '#22c55e', solid: true, event: 'bounce', eventPower: 20, emissive: true },
+        { name: 'GoldCoin1', type: 'torus', pos: [5, 4.5, 2], scale: [1.1, 1.1, 0.5], color: '#facc15', solid: false, event: 'coin', emissive: true },
+        { name: 'GoldCoin2', type: 'torus', pos: [-6, 3.6, -7], scale: [1.1, 1.1, 0.5], color: '#facc15', solid: false, event: 'coin', emissive: true },
+        { name: 'HazardZone', type: 'box', pos: [5, 0.15, -5], scale: [4, 0.3, 4], color: '#ef4444', solid: false, event: 'hazard', emissive: true },
+        { name: 'VictoryGoal', type: 'cylinder', pos: [0, 0.2, -9], scale: [2.6, 0.4, 2.6], color: '#fbbf24', solid: true, event: 'win', emissive: true }
+      ]
+    }, recordUndo);
+  }
+  triggerAutoSave();
+}
+
+// Viewport Camera & Mouse/Keyboard Controls
+function setupViewportControls(canvas) {
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  let downX = 0, downY = 0;
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', (e) => {
+    canvas.focus();
+    downX = e.clientX;
+    downY = e.clientY;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+
+    if (isPlaying) {
+      if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+      }
+      return;
     }
 
-    window.saveToPortalLocal = function() {
-      const title = prompt('Enter a name for your game to save to Made by you:', 'My 3D Level');
-      if (!title) return;
-      const html = generateStandaloneGameHTML(title, 'You', 'Created in Gridless 3D Editor');
-      const list = JSON.parse(localStorage.getItem('gridless_my_games') || '[]');
-      list.unshift({ title, desc: 'Saved from Gridless 3D Editor', html });
-      localStorage.setItem('gridless_my_games', JSON.stringify(list));
-      alert(`✅ "${title}" saved! Go to the Portal's "Made by you" section to play it.`);
-    };
+    if (e.button === 2 || e.button === 1) {
+      isRightDragging = true;
+    }
+  });
 
-    window.openPublishModal = () => { document.getElementById('publishModal').style.display = 'flex'; };
-    window.closePublishModal = () => { document.getElementById('publishModal').style.display = 'none'; };
+  window.addEventListener('mousemove', (e) => {
+    if (isPlaying) {
+      if (document.pointerLockElement === canvas) {
+        player.yaw -= e.movementX * 0.0028;
+        player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch + e.movementY * 0.0025));
+      }
+      return;
+    }
 
-    window.downloadStandaloneHTML = function() {
-      const title = document.getElementById('exportTitle').value || 'Gridless Game';
-      const author = document.getElementById('exportAuthor').value || 'Creator';
-      const desc = document.getElementById('exportDesc').value || '';
-      const html = generateStandaloneGameHTML(title, author, desc);
-      const blob = new Blob([html], { type: 'text/html' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, '') + '.html';
-      a.click();
-    };
+    if (!isRightDragging) return;
+    const dx = e.clientX - lastMouseX;
+    const dy = e.clientY - lastMouseY;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
 
-    window.addEventListener('resize', () => {
-      camera.aspect = wrap.clientWidth / wrap.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    camYaw -= dx * 0.0065;
+    camPitch = Math.max(0.05, Math.min(1.48, camPitch + dy * 0.0065));
+    updateEditorCamera();
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (isRightDragging) {
+      isRightDragging = false;
+      return;
+    }
+    if (isPlaying || transformControl.dragging) return;
+
+    // Click to select actor
+    if (e.button === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const meshes = actors.map(a => a.mesh);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length > 0 && hits[0].object.userData.actor) {
+        selectActor(hits[0].object.userData.actor);
+      } else {
+        selectActor(null);
+      }
+    }
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    if (isPlaying) return;
+    e.preventDefault();
+    camDist = Math.max(3, Math.min(140, camDist * (e.deltaY > 0 ? 1.1 : 0.9)));
+    updateEditorCamera();
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    if (e.code === 'Escape' && isPlaying) {
+      togglePlayMode();
+      return;
+    }
+
+    if (isPlaying) {
+      if (e.code === 'Space') player.jumpBuffer = 0.14;
+      if (e.code === 'KeyR') respawnPlayer();
+      return;
+    }
+
+    // UE5 Editor Hotkeys
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undo(); }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); redo(); }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') { e.preventDefault(); duplicateSelected(); }
+    if (!isRightDragging) {
+      if (e.code === 'KeyW') setGizmoMode('translate');
+      if (e.code === 'KeyE') setGizmoMode('rotate');
+      if (e.code === 'KeyR') setGizmoMode('scale');
+      if (e.code === 'KeyF') focusSelected();
+      if (e.code === 'Delete' || e.code === 'Backspace') deleteSelectedActor();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  window.addEventListener('resize', () => {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  });
+}
+
+function updateEditorCamera() {
+  const x = camTarget.x + camDist * Math.sin(camPitch) * Math.sin(camYaw);
+  const y = camTarget.y + camDist * Math.cos(camPitch);
+  const z = camTarget.z + camDist * Math.sin(camPitch) * Math.cos(camYaw);
+  camera.position.set(x, y, z);
+  camera.lookAt(camTarget);
+}
+
+// Playtest Mode (1st & 3rd Person UEFN Physics + Events)
+function togglePlayMode() {
+  isPlaying = !isPlaying;
+  const playBtn = document.getElementById('playBtn');
+  const playHud = document.getElementById('playHud');
+  const canvas = document.getElementById('viewportCanvas');
+
+  if (isPlaying) {
+    transformControl.detach();
+    gridHelper.visible = false;
+    playBtn.textContent = '⏹ STOP PLAYTEST (ESC)';
+    playBtn.classList.remove('play');
+    playBtn.classList.add('stop');
+    playHud.classList.add('active');
+    document.getElementById('vpModeTag').textContent = 'PLAYTEST • ' + worldSettings.playerView.toUpperCase() + ' PERSON';
+
+    // Find Spawn Pad
+    const spawnActor = actors.find(a => a.type === 'spawn');
+    if (spawnActor) {
+      player.spawn.set(spawnActor.pos[0], spawnActor.pos[1] + 1.2, spawnActor.pos[2]);
+    } else {
+      player.spawn.set(0, 2.5, 4);
+    }
+
+    // Reset collectibles & movers
+    actors.forEach(a => {
+      a.collected = false;
+      a.mesh.visible = true;
+      a.mesh.position.copy(a.basePos);
     });
 
-    // Boot Editor
-    const savedBackup = localStorage.getItem('gridless_autosave_backup');
-    if (savedBackup) {
-      try { loadProjectData(JSON.parse(savedBackup)); } catch (_) { buildStarterArena(); }
-    } else {
-      buildStarterArena();
+    player.score = 0;
+    player.time = 0;
+    player.won = false;
+    document.getElementById('playBanner').style.display = 'none';
+    respawnPlayer();
+    player.mesh.visible = (worldSettings.playerView === '3rd');
+    canvas.requestPointerLock?.();
+  } else {
+    document.exitPointerLock?.();
+    gridHelper.visible = true;
+    player.mesh.visible = false;
+    playBtn.textContent = '▶ PLAY IN VIEWPORT';
+    playBtn.classList.remove('stop');
+    playBtn.classList.add('play');
+    playHud.classList.remove('active');
+    document.getElementById('vpModeTag').textContent = 'PERSPECTIVE • LIT';
+
+    actors.forEach(a => {
+      a.collected = false;
+      a.mesh.visible = true;
+      a.mesh.position.copy(a.basePos);
+    });
+
+    updateEditorCamera();
+    if (selectedActor) transformControl.attach(selectedActor.mesh);
+  }
+}
+
+function respawnPlayer() {
+  player.pos.copy(player.spawn);
+  player.vel.set(0, 0, 0);
+  player.grounded = false;
+}
+
+function stepPlaySimulation(dt, elapsed) {
+  if (!player.won) {
+    player.time += dt;
+  }
+  document.getElementById('hudScore').textContent = player.score;
+  document.getElementById('hudTime').textContent = player.time.toFixed(1) + 's';
+
+  // Animate dynamic UEFN devices (Coins, Movers, Spinners)
+  for (let i = 0; i < actors.length; i++) {
+    const a = actors[i];
+    if (a.event === 'coin' && !a.collected) {
+      a.mesh.rotation.y += dt * 2.5;
+    } else if (a.event === 'mover') {
+      const range = a.eventPower || 4;
+      a.mesh.position.x = a.basePos.x + Math.sin(elapsed * 1.6) * range;
+    } else if (a.event === 'spinner') {
+      a.mesh.rotation.y += dt * (a.eventPower || 3);
     }
-    animate();
-  </script>
+  }
+
+  // Movement Input
+  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  const moveDir = new THREE.Vector3();
+
+  if (keys['KeyW'] || keys['ArrowUp']) moveDir.add(forward);
+  if (keys['KeyS'] || keys['ArrowDown']) moveDir.sub(forward);
+  if (keys['KeyD'] || keys['ArrowRight']) moveDir.add(right);
+  if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
+  if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+  const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 13.5 : 8.5;
+  player.vel.x = moveDir.x * speed;
+  player.vel.z = moveDir.z * speed;
+
+  // Coyote Time + Jump Buffer for crisp platforming
+  if (player.grounded) player.coyoteTimer = 0.12;
+  else player.coyoteTimer -= dt;
+  if (player.jumpBuffer > 0) player.jumpBuffer -= dt;
+
+  if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+    player.vel.y = 11.2;
+    player.grounded = false;
+    player.coyoteTimer = 0;
+    player.jumpBuffer = 0;
+  }
+
+  player.vel.y -= (worldSettings.gravity || 26) * dt;
+  player.pos.addScaledVector(player.vel, dt);
+  player.grounded = false;
+
+  // AABB Collision & Trigger Detection
+  const pHalfW = 0.42, pHalfH = 0.85;
+  for (let i = 0; i < actors.length; i++) {
+    const a = actors[i];
+    if (a.collected || a.type === 'pointlight' || a.type === 'spawn') continue;
+
+    const hx = Math.abs(a.mesh.scale.x) * 0.5;
+    const hy = Math.abs(a.mesh.scale.y) * 0.5;
+    const hz = Math.abs(a.mesh.scale.z) * 0.5;
+    const cx = a.mesh.position.x;
+    const cy = a.mesh.position.y;
+    const cz = a.mesh.position.z;
+
+    const overlapX = (pHalfW + hx) - Math.abs(player.pos.x - cx);
+    const overlapY = (pHalfH + hy) - Math.abs(player.pos.y - cy);
+    const overlapZ = (pHalfW + hz) - Math.abs(player.pos.z - cz);
+
+    if (overlapX > 0 && overlapY > 0 && overlapZ > 0) {
+      // Trigger UEFN Events
+      if (a.event === 'hazard' || a.event === 'spinner') {
+        respawnPlayer();
+        return;
+      } else if (a.event === 'win') {
+        player.won = true;
+        document.getElementById('playBanner').style.display = 'block';
+      } else if (a.event === 'coin') {
+        a.collected = true;
+        a.mesh.visible = false;
+        player.score += 10;
+      } else if (a.event === 'checkpoint') {
+        player.spawn.set(cx, cy + hy + 1.2, cz);
+      } else if (a.event === 'bounce') {
+        player.vel.y = a.eventPower || 20;
+        player.grounded = false;
+      } else if (a.event === 'speed') {
+        player.pos.addScaledVector(forward, (a.eventPower || 20) * dt);
+      }
+
+      // Resolve Solid Collision
+      if (a.solid) {
+        if (overlapY < overlapX && overlapY < overlapZ) {
+          if (player.pos.y > cy) {
+            player.pos.y += overlapY;
+            if (player.vel.y < 0) player.vel.y = 0;
+            player.grounded = true;
+          } else {
+            player.pos.y -= overlapY;
+            if (player.vel.y > 0) player.vel.y = 0;
+          }
+        } else if (overlapX < overlapZ) {
+          player.pos.x += (player.pos.x > cx ? overlapX : -overlapX);
+        } else {
+          player.pos.z += (player.pos.z > cz ? overlapZ : -overlapZ);
+        }
+      }
+    }
+  }
+
+  // Void fall respawn
+  if (player.pos.y < -25) respawnPlayer();
+
+  // Update Player Mesh & Camera
+  player.mesh.position.copy(player.pos);
+  player.mesh.rotation.y = player.yaw;
+
+  if (worldSettings.playerView === '1st') {
+    player.mesh.visible = false;
+    camera.position.set(player.pos.x, player.pos.y + 0.65, player.pos.z);
+    const lookTarget = new THREE.Vector3(
+      camera.position.x - Math.sin(player.yaw) * Math.cos(player.pitch),
+      camera.position.y - Math.sin(player.pitch),
+      camera.position.z - Math.cos(player.yaw) * Math.cos(player.pitch)
+    );
+    camera.lookAt(lookTarget);
+  } else {
+    player.mesh.visible = true;
+    const camOffset = new THREE.Vector3(
+      Math.sin(player.yaw) * 6.5,
+      2.6 + Math.sin(player.pitch) * 3.5,
+      Math.cos(player.yaw) * 6.5
+    );
+    camera.position.lerp(player.pos.clone().add(camOffset), Math.min(1, dt * 15));
+    camera.lookAt(player.pos.x, player.pos.y + 0.8, player.pos.z);
+  }
+}
+
+// Chromebook Frustum + Squared-Distance Culling Loop
+const frustum = new THREE.Frustum();
+const projScreenMatrix = new THREE.Matrix4();
+const boundingSphere = new THREE.Sphere();
+let frameCount = 0, fpsTimer = 0, lastTime = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  // FPS Counter
+  frameCount++;
+  fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    document.getElementById('fpsCounter').textContent = Math.round(frameCount / fpsTimer) + ' FPS';
+    frameCount = 0;
+    fpsTimer = 0;
+  }
+
+  // Editor Fly Camera when Right Mouse Button held
+  if (!isPlaying && isRightDragging) {
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+    const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+    const spd = editorCamSpeed * dt;
+    if (keys['KeyW']) camTarget.addScaledVector(fwd, spd);
+    if (keys['KeyS']) camTarget.addScaledVector(fwd, -spd);
+    if (keys['KeyD']) camTarget.addScaledVector(right, spd);
+    if (keys['KeyA']) camTarget.addScaledVector(right, -spd);
+    if (keys['KeyE']) camTarget.y += spd;
+    if (keys['KeyQ']) camTarget.y -= spd;
+    updateEditorCamera();
+  }
+
+  if (isPlaying) {
+    stepPlaySimulation(dt, now * 0.001);
+  }
+
+  // Frustum + Squared Distance Culling
+  camera.updateMatrixWorld();
+  projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projScreenMatrix);
+
+  const maxDistSq = perfSettings.maxCullDist * perfSettings.maxCullDist;
+  let renderedCount = 0;
+
+  for (let i = 0; i < actors.length; i++) {
+    const a = actors[i];
+    if (a.collected) {
+      a.mesh.visible = false;
+      continue;
+    }
+    const dx = a.mesh.position.x - camera.position.x;
+    const dy = a.mesh.position.y - camera.position.y;
+    const dz = a.mesh.position.z - camera.position.z;
+    const distSq = dx * dx + dy * dy + dz * dz;
+
+    const radius = Math.max(Math.abs(a.mesh.scale.x), Math.abs(a.mesh.scale.y), Math.abs(a.mesh.scale.z)) * 0.9;
+    boundingSphere.set(a.mesh.position, radius);
+
+    const visible = (distSq <= maxDistSq) && frustum.intersectsSphere(boundingSphere);
+    a.mesh.visible = visible;
+    if (visible) renderedCount++;
+  }
+
+  document.getElementById('cullingStats').textContent = `${renderedCount} / ${actors.length} Rendered`;
+  renderer.render(scene, camera);
+}
+
+// UI Helpers
+function renderOutliner() {
+  const list = document.getElementById('outlinerList');
+  const q = (document.getElementById('outlinerSearch').value || '').toLowerCase();
+  document.getElementById('actorCountBadge').textContent = actors.length;
+
+  list.innerHTML = actors
+    .filter(a => a.name.toLowerCase().includes(q) || a.type.toLowerCase().includes(q))
+    .map(a => `
+      <div class="outliner-item ${selectedActor === a ? 'selected' : ''}" onclick="selectActorById('${a.id}')">
+        <span>${getActorIcon(a)} ${escapeHtml(a.name)}</span>
+        <span class="outliner-badge">${a.event !== 'none' ? a.event : a.type}</span>
+      </div>
+    `).join('');
+}
+
+function selectActorById(id) {
+  const a = actors.find(x => x.id === id);
+  if (a) selectActor(a);
+}
+
+function getActorIcon(a) {
+  if (a.type === 'pointlight') return '💡';
+  if (a.type === 'spawn') return '🧍';
+  if (a.event === 'win') return '🏆';
+  if (a.event === 'hazard') return '☠️';
+  if (a.event === 'bounce') return '🚀';
+  if (a.event === 'coin') return '🪙';
+  return '🧊';
+}
+
+function switchDrawerTab(tab) {
+  ['primitives', 'devices', 'lights'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  const grid = document.getElementById('assetGrid');
+  const items = CONTENT_CATALOG[tab] || [];
+  grid.innerHTML = items.map((item, idx) => `
+    <div class="asset-card" onclick='spawnFromCatalog(CONTENT_CATALOG["${tab}"][${idx}])'>
+      <div class="asset-icon">${item.icon}</div>
+      <div class="asset-name">${item.name}</div>
+      <div class="asset-type">${item.type.toUpperCase()}</div>
+    </div>
+  `).join('');
+}
+
+function setGizmoMode(mode) {
+  transformControl.setMode(mode);
+  document.getElementById('gizmoTranslate').classList.toggle('active', mode === 'translate');
+  document.getElementById('gizmoRotate').classList.toggle('active', mode === 'rotate');
+  document.getElementById('gizmoScale').classList.toggle('active', mode === 'scale');
+}
+
+function updateGridSnap() {
+  const snap = parseFloat(document.getElementById('snapSelect').value);
+  transformControl.setTranslationSnap(snap > 0 ? snap : null);
+}
+
+function setPerfPreset(preset) {
+  perfSettings.preset = preset;
+  ['boost', 'balanced', 'ultra'].forEach(p => {
+    document.getElementById('perf-' + p).classList.toggle('active', p === preset);
+  });
+  if (preset === 'boost') {
+    perfSettings.pixelRatioCap = 1.0;
+    setCullDistance(80);
+  } else if (preset === 'balanced') {
+    perfSettings.pixelRatioCap = 1.5;
+    setCullDistance(130);
+  } else {
+    perfSettings.pixelRatioCap = 2.0;
+    setCullDistance(220);
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perfSettings.pixelRatioCap));
+}
+
+function setCullDistance(val) {
+  perfSettings.maxCullDist = Number(val);
+  document.getElementById('cullDistSlider').value = val;
+  document.getElementById('distLabel').textContent = val + 'm';
+}
+
+function updateWorldSettings(save = true) {
+  worldSettings.skyColor = document.getElementById('worldSkyColor').value;
+  worldSettings.fogDensity = (parseFloat(document.getElementById('worldFogRange').value) || 0) / 100;
+  worldSettings.gravity = parseFloat(document.getElementById('worldGravity').value) || 26;
+  scene.background = new THREE.Color(worldSettings.skyColor);
+  scene.fog = new THREE.FogExp2(worldSettings.skyColor, worldSettings.fogDensity * 0.025);
+  if (save) triggerAutoSave();
+}
+
+function setPlayerViewMode(mode) {
+  worldSettings.playerView = mode;
+  document.getElementById('view3rdBtn').classList.toggle('active', mode === '3rd');
+  document.getElementById('view1stBtn').classList.toggle('active', mode === '1st');
+  triggerAutoSave();
+}
+
+function setStatus(msg) {
+  document.getElementById('statusMsg').textContent = msg;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[s]));
+}
+
+// ============================================================================
+// FILE SYSTEM ACCESS API AUTO-SAVE + LOCALSTORAGE BACKUP
+// ============================================================================
+async function linkLocalProjectFolder() {
+  if (!window.showDirectoryPicker) {
+    alert('Your browser does not support folder linking. Auto-save will continue using browser storage.');
+    return;
+  }
+  try {
+    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const pill = document.getElementById('saveStatus');
+    pill.textContent = 'Auto-Save: ' + dirHandle.name + '/project.gridless.json';
+    pill.classList.add('linked');
+    await saveProjectNow();
+  } catch (e) {
+    setStatus('Folder link cancelled');
+  }
+}
+
+function triggerAutoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => saveProjectNow(), 500);
+}
+
+async function saveProjectNow() {
+  const jsonStr = JSON.stringify(serializeProject(), null, 2);
+  localStorage.setItem(AUTOSAVE_KEY, jsonStr);
+  if (dirHandle) {
+    try {
+      const fileHandle = await dirHandle.getFileHandle('project.gridless.json', { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(jsonStr);
+      await writable.close();
+      setStatus('Auto-saved to ' + dirHandle.name + '/project.gridless.json');
+      return;
+    } catch (e) {
+      console.warn('Folder write failed, falling back to localStorage', e);
+    }
+  }
+  setStatus('Saved to browser backup');
+}
+
+function openJsonFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      importProjectData(JSON.parse(reader.result), true);
+      setStatus('Loaded ' + file.name);
+    } catch (e) {
+      alert('Invalid project JSON file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================================
+// STANDALONE .HTML EXPORT & SAVE TO PORTAL
+// ============================================================================
+function openExportModal() {
+  document.getElementById('exportModal').classList.add('active');
+}
+function closeExportModal() {
+  document.getElementById('exportModal').classList.remove('active');
+}
+
+function openSaveToPortalModal() {
+  document.getElementById('portalModal').classList.add('active');
+}
+function closeSaveToPortalModal() {
+  document.getElementById('portalModal').classList.remove('active');
+}
+
+function generateStandaloneHtml(title, creator, desc) {
+  const projectData = serializeProject();
+  const safeTitle = escapeHtml(title || 'Gridless 3D Game');
+  const safeCreator = escapeHtml(creator || 'Creator');
+  const jsonPayload = JSON.stringify(projectData).replace(/<\/script>/gi, '<\\/script>');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${safeTitle} — Gridless 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { overflow: hidden; background: #090c12; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; }
+  #hud {
+    position: fixed; top: 14px; left: 14px; z-index: 10;
+    background: rgba(11, 15, 23, 0.84); border: 1px solid #2b3852;
+    padding: 10px 16px; border-radius: 10px; font-family: monospace; font-size: 14px;
+  }
+  #titleTag {
+    position: fixed; top: 14px; right: 14px; z-index: 10;
+    background: rgba(11, 15, 23, 0.84); border: 1px solid #2b3852;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; color: #94a3b8;
+  }
+  #banner {
+    position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
+    background: rgba(5, 8, 14, 0.78); text-align: center;
+  }
+  #bannerBox {
+    background: #131926; border: 2px solid #10b981; padding: 28px 40px; border-radius: 14px;
+  }
+  button {
+    margin-top: 14px; background: #0095ff; color: #fff; border: none;
+    padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
+</head>
+<body>
+<div id="hud">
+  <div>SCORE: <strong id="sc" style="color:#fbbf24;">0</strong> &nbsp;|&nbsp; TIME: <strong id="tm">0.0s</strong></div>
+  <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Click screen to lock mouse • WASD Move • Space Jump • Shift Sprint • R Respawn</div>
+</div>
+<div id="titleTag"><strong>${safeTitle}</strong> by ${safeCreator}</div>
+<div id="banner"><div id="bannerBox">
+  <h1 style="font-size:32px; color:#10b981;">🏆 VICTORY!</h1>
+  <p id="finalStats" style="margin-top:8px; color:#cbd5e1;"></p>
+  <button onclick="resetGame()">Play Again</button>
+</div></div>
+<script>
+const LEVEL = ${jsonPayload};
+const ws = LEVEL.worldSettings || { skyColor: '#152238', fogDensity: 0.35, gravity: 26, playerView: '3rd' };
+const maxCullDist = (LEVEL.perfSettings && LEVEL.perfSettings.maxCullDist) || 95;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(ws.skyColor);
+scene.fog = new THREE.FogExp2(ws.skyColor, (ws.fogDensity || 0.35) * 0.025);
+
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x1e293b, 1.05));
+const dl = new THREE.DirectionalLight(0xffffff, 0.95);
+dl.position.set(24, 42, 18);
+scene.add(dl);
+
+const geos = {
+  box: new THREE.BoxGeometry(1,1,1),
+  sphere: new THREE.SphereGeometry(0.5,20,16),
+  cylinder: new THREE.CylinderGeometry(0.5,0.5,1,20),
+  cone: new THREE.ConeGeometry(0.5,1,20),
+  torus: new THREE.TorusGeometry(0.45,0.16,12,24)
+};
+(function(){
+  const s = new THREE.Shape(); s.moveTo(-0.5,-0.5); s.lineTo(0.5,-0.5); s.lineTo(0.5,0.5); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0,0,-0.5); geos.ramp = g;
+})();
+
+const runtimeActors = [];
+let spawnPos = new THREE.Vector3(0, 2.5, 4);
+
+(LEVEL.actors || []).forEach(a => {
+  let mesh;
+  if (a.type === 'custom' && a.customGeoData) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(a.customGeoData, 3));
+    g.computeVertexNormals();
+    mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: a.color, roughness: a.roughness ?? 0.55 }));
+  } else if (a.type === 'pointlight') {
+    mesh = new THREE.Mesh(geos.sphere, new THREE.MeshBasicMaterial({ color: a.color }));
+    const l = new THREE.PointLight(a.color, a.intensity || 2.5, 28);
+    mesh.add(l);
+  } else {
+    const g = geos[a.type] || geos.box;
+    const mat = new THREE.MeshStandardMaterial({
+      color: a.color,
+      roughness: a.roughness ?? 0.55,
+      emissive: a.emissive ? new THREE.Color(a.color) : new THREE.Color(0x000000),
+      emissiveIntensity: a.emissive ? 0.45 : 0
+    });
+    mesh = new THREE.Mesh(g, mat);
+  }
+  mesh.position.set(...a.pos);
+  mesh.rotation.set(THREE.MathUtils.degToRad(a.rot[0]), THREE.MathUtils.degToRad(a.rot[1]), THREE.MathUtils.degToRad(a.rot[2]));
+  mesh.scale.set(...a.scale);
+  scene.add(mesh);
+
+  if (a.type === 'spawn') spawnPos.set(a.pos[0], a.pos[1] + 1.2, a.pos[2]);
+  runtimeActors.push({ ...a, mesh, basePos: new THREE.Vector3(...a.pos), collected: false });
+});
+
+const playerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.7, 0.85), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+playerMesh.visible = (ws.playerView === '3rd');
+scene.add(playerMesh);
+
+const state = { pos: spawnPos.clone(), vel: new THREE.Vector3(), spawn: spawnPos.clone(), grounded: false, coyote: 0, jumpBuf: 0, score: 0, time: 0, won: false, yaw: 0, pitch: 0.25 };
+const keys = {};
+
+function resetGame() {
+  state.spawn.copy(spawnPos);
+  state.pos.copy(spawnPos);
+  state.vel.set(0,0,0);
+  state.score = 0; state.time = 0; state.won = false;
+  runtimeActors.forEach(a => { a.collected = false; a.mesh.visible = true; a.mesh.position.copy(a.basePos); });
+  document.getElementById('banner').style.display = 'none';
+}
+
+renderer.domElement.addEventListener('click', () => {
+  if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
+});
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement === renderer.domElement) {
+    state.yaw -= e.movementX * 0.0028;
+    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch + e.movementY * 0.0025));
+  }
+});
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') state.jumpBuf = 0.14;
+  if (e.code === 'KeyR') { state.pos.copy(state.spawn); state.vel.set(0,0,0); }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const frustum = new THREE.Frustum(), projMat = new THREE.Matrix4(), sphere = new THREE.Sphere();
+let last = performance.now();
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const elapsed = now * 0.001;
+
+  if (!state.won) state.time += dt;
+  document.getElementById('sc').textContent = state.score;
+  document.getElementById('tm').textContent = state.time.toFixed(1) + 's';
+
+  runtimeActors.forEach(a => {
+    if (a.event === 'coin' && !a.collected) a.mesh.rotation.y += dt * 2.5;
+    else if (a.event === 'mover') a.mesh.position.x = a.basePos.x + Math.sin(elapsed * 1.6) * (a.eventPower || 4);
+    else if (a.event === 'spinner') a.mesh.rotation.y += dt * (a.eventPower || 3);
+  });
+
+  const fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+  const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+  const move = new THREE.Vector3();
+  if (keys['KeyW'] || keys['ArrowUp']) move.add(fwd);
+  if (keys['KeyS'] || keys['ArrowDown']) move.sub(fwd);
+  if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+  if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+  if (move.lengthSq() > 0) move.normalize();
+
+  const spd = (keys['ShiftLeft'] || keys['ShiftRight']) ? 13.5 : 8.5;
+  state.vel.x = move.x * spd;
+  state.vel.z = move.z * spd;
+
+  if (state.grounded) state.coyote = 0.12; else state.coyote -= dt;
+  if (state.jumpBuf > 0) state.jumpBuf -= dt;
+  if (state.jumpBuf > 0 && state.coyote > 0) { state.vel.y = 11.2; state.grounded = false; state.coyote = 0; state.jumpBuf = 0; }
+
+  state.vel.y -= (ws.gravity || 26) * dt;
+  state.pos.addScaledVector(state.vel, dt);
+  state.grounded = false;
+
+  for (let i = 0; i < runtimeActors.length; i++) {
+    const a = runtimeActors[i];
+    if (a.collected || a.type === 'pointlight' || a.type === 'spawn') continue;
+    const hx = Math.abs(a.mesh.scale.x)*0.5, hy = Math.abs(a.mesh.scale.y)*0.5, hz = Math.abs(a.mesh.scale.z)*0.5;
+    const ox = (0.42 + hx) - Math.abs(state.pos.x - a.mesh.position.x);
+    const oy = (0.85 + hy) - Math.abs(state.pos.y - a.mesh.position.y);
+    const oz = (0.42 + hz) - Math.abs(state.pos.z - a.mesh.position.z);
+    if (ox > 0 && oy > 0 && oz > 0) {
+      if (a.event === 'hazard' || a.event === 'spinner') { state.pos.copy(state.spawn); state.vel.set(0,0,0); break; }
+      if (a.event === 'win' && !state.won) {
+        state.won = true;
+        document.exitPointerLock?.();
+        document.getElementById('finalStats').textContent = 'Score: ' + state.score + ' • Time: ' + state.time.toFixed(1) + 's';
+        document.getElementById('banner').style.display = 'grid';
+      }
+      if (a.event === 'coin') { a.collected = true; a.mesh.visible = false; state.score += 10; }
+      if (a.event === 'checkpoint') state.spawn.set(a.mesh.position.x, a.mesh.position.y + hy + 1.2, a.mesh.position.z);
+      if (a.event === 'bounce') { state.vel.y = a.eventPower || 20; state.grounded = false; }
+      if (a.event === 'speed') state.pos.addScaledVector(fwd, (a.eventPower || 20) * dt);
+
+      if (a.solid) {
+        if (oy < ox && oy < oz) {
+          if (state.pos.y > a.mesh.position.y) { state.pos.y += oy; if (state.vel.y < 0) state.vel.y = 0; state.grounded = true; }
+          else { state.pos.y -= oy; if (state.vel.y > 0) state.vel.y = 0; }
+        } else if (ox < oz) state.pos.x += (state.pos.x > a.mesh.position.x ? ox : -ox);
+        else state.pos.z += (state.pos.z > a.mesh.position.z ? oz : -oz);
+      }
+    }
+  }
+  if (state.pos.y < -25) { state.pos.copy(state.spawn); state.vel.set(0,0,0); }
+
+  playerMesh.position.copy(state.pos);
+  playerMesh.rotation.y = state.yaw;
+  if (ws.playerView === '1st') {
+    camera.position.set(state.pos.x, state.pos.y + 0.65, state.pos.z);
+    camera.lookAt(
+      camera.position.x - Math.sin(state.yaw)*Math.cos(state.pitch),
+      camera.position.y - Math.sin(state.pitch),
+      camera.position.z - Math.cos(state.yaw)*Math.cos(state.pitch)
+    );
+  } else {
+    const off = new THREE.Vector3(Math.sin(state.yaw)*6.5, 2.6 + Math.sin(state.pitch)*3.5, Math.cos(state.yaw)*6.5);
+    camera.position.lerp(state.pos.clone().add(off), Math.min(1, dt * 15));
+    camera.lookAt(state.pos.x, state.pos.y + 0.8, state.pos.z);
+  }
+
+  camera.updateMatrixWorld();
+  projMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projMat);
+  const maxDistSq = maxCullDist * maxCullDist;
+  for (let i = 0; i < runtimeActors.length; i++) {
+    const a = runtimeActors[i];
+    if (a.collected) { a.mesh.visible = false; continue; }
+    const dx = a.mesh.position.x - camera.position.x, dy = a.mesh.position.y - camera.position.y, dz = a.mesh.position.z - camera.position.z;
+    const r = Math.max(Math.abs(a.mesh.scale.x), Math.abs(a.mesh.scale.y), Math.abs(a.mesh.scale.z)) * 0.9;
+    sphere.set(a.mesh.position, r);
+    a.mesh.visible = ((dx*dx + dy*dy + dz*dz) <= maxDistSq) && frustum.intersectsSphere(sphere);
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+<\/script>
+</body>
+</html>`;
+}
+
+function downloadStandaloneHtml() {
+  const title = document.getElementById('expTitle').value.trim() || 'gridless-game';
+  const creator = document.getElementById('expCreator').value.trim() || 'Creator';
+  const desc = document.getElementById('expDesc').value.trim() || '';
+  const html = generateStandaloneHtml(title, creator, desc);
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'game';
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = slug + '.html';
+  a.click();
+  closeExportModal();
+  setStatus('Exported standalone ' + slug + '.html');
+}
+
+function confirmSaveToPortal() {
+  const title = document.getElementById('portTitle').value.trim() || 'My Custom World';
+  const creator = document.getElementById('portCreator').value.trim() || 'You';
+  const desc = document.getElementById('portDesc').value.trim() || 'Built in Gridless UEFN Editor.';
+  const html = generateStandaloneHtml(title, creator, desc);
+  const projectJson = serializeProject();
+
+  let existing = [];
+  try {
+    existing = JSON.parse(localStorage.getItem(PORTAL_STORAGE_KEY) || '[]');
+  } catch (e) {}
+
+  existing.unshift({
+    title,
+    creator,
+    description: desc,
+    mode: worldSettings.playerView === '1st' ? '1st Person' : '3rd Person',
+    actorCount: actors.length,
+    updatedAt: Date.now(),
+    html,
+    projectJson
+  });
+
+  localStorage.setItem(PORTAL_STORAGE_KEY, JSON.stringify(existing.slice(0, 20)));
+  closeSaveToPortalModal();
+  setStatus('Saved "' + title + '" to Portal Made By You!');
+}
+
+initEngine();
+</script>
 </body>
 </html>

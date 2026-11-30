@@ -1,448 +1,565 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>STL to Triangle TXT Converter</title>
-<style>
-  :root {
-    --bg: #0c0f16;
-    --panel: #131722;
-    --panel-2: #191f2e;
-    --border: #262e42;
-    --text: #e7ebf5;
-    --muted: #939eb8;
-    --accent: #4f8cff;
-    --accent-hover: #699fff;
-    --success: #2ecc71;
-    --danger: #ff5c77;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gridless — 3D Game Engine & Portal</title>
+  <style>
+    :root {
+      --bg-main: #0b0d12;
+      --bg-nav: #12161f;
+      --bg-card: #181d29;
+      --bg-card-hover: #202737;
+      --accent: #0078f2;
+      --accent-hover: #0062c7;
+      --accent-green: #10b981;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: #262d3d;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
+    /* Static Portal Style Sticky Top Nav */
+    header {
+      background-color: var(--bg-nav);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: 0.5px;
+    }
+    .brand-tag {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 1px;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      flex-wrap: wrap;
+    }
+    nav a, nav button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+    nav a:hover, nav button:hover {
+      color: var(--text-main);
+    }
+    nav a.nav-create {
+      color: #60a5fa;
+    }
 
-  body {
-    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
+    /* Hero Banner */
+    .hero {
+      background: radial-gradient(circle at top right, #17233b 0%, var(--bg-main) 65%);
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 2rem;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .hero h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.6rem;
+    }
+    .hero p {
+      color: var(--text-muted);
+      max-width: 640px;
+      font-size: 1.05rem;
+      margin-bottom: 1.6rem;
+    }
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 0.65rem 1.3rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+    }
 
-  header {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
+    /* Main Container & Sections */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    .portal-section {
+      margin-bottom: 3rem;
+    }
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    .section-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
 
-  .brand {
-    font-weight: 700;
-    font-size: 15px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+    /* Game Grid & Cards */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+    .card-banner {
+      height: 140px;
+      background: linear-gradient(135deg, #1e2638 0%, #11151f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      position: relative;
+    }
+    .card-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(11, 13, 18, 0.85);
+      border: 1px solid var(--border);
+      color: #60a5fa;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .card-content {
+      padding: 1rem;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+    .card-desc {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 0.9rem;
+    }
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 0.6rem;
+    }
+    .play-label {
+      color: var(--accent-green);
+      font-weight: 800;
+    }
 
-  .badge {
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(79, 140, 255, 0.16);
-    color: #9ec0ff;
-    border: 1px solid rgba(79, 140, 255, 0.35);
-  }
+    /* Remove button for locally saved "Made by you" games */
+    .remove-local-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #dc2626;
+      color: white;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      font-weight: 800;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+    .game-card:hover .remove-local-btn {
+      display: flex;
+    }
 
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
+    /* Static Portal Style Fullscreen Game Player Overlay */
+    #playerOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 500;
+      flex-direction: column;
+    }
+    .player-bar {
+      background: var(--bg-nav);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .player-controls-hint {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    #gameFrame {
+      width: 100%;
+      flex-grow: 1;
+      border: none;
+      background: #000;
+    }
 
-  button, select {
-    font-family: inherit;
-    font-size: 12.5px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--text);
-    padding: 7px 12px;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-  }
-
-  button:hover, select:hover {
-    background: #21283b;
-    border-color: #3d4868;
-  }
-
-  button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    font-weight: 600;
-  }
-
-  button.primary:hover {
-    background: var(--accent-hover);
-  }
-
-  button.success {
-    background: rgba(46, 204, 113, 0.16);
-    border-color: rgba(46, 204, 113, 0.45);
-    color: #6ee7a0;
-    font-weight: 600;
-  }
-
-  button.success:hover {
-    background: rgba(46, 204, 113, 0.25);
-  }
-
-  .dropzone {
-    margin: 14px 16px 0;
-    border: 1.5px dashed #323c58;
-    border-radius: 10px;
-    padding: 14px 16px;
-    background: rgba(19, 23, 34, 0.75);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .dropzone.dragover {
-    border-color: var(--accent);
-    background: rgba(79, 140, 255, 0.12);
-  }
-
-  .dropzone p {
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .dropzone strong {
-    color: var(--text);
-  }
-
-  .meta-bar {
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-
-  .ok { color: #6ee7a0; }
-  .err { color: var(--danger); }
-
-  .output-wrap {
-    flex: 1;
-    padding: 0 16px 16px;
-    display: flex;
-    flex-direction: column;
-    min-height: 360px;
-  }
-
-  #txtOutput {
-    flex: 1;
-    width: 100%;
-    min-height: 380px;
-    background: #090c12;
-    color: #dce4f7;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 14px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12.5px;
-    line-height: 1.5;
-    resize: vertical;
-  }
-</style>
+    /* Contact / Submit Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 1rem;
+    }
+    .modal {
+      background: var(--bg-nav);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-width: 460px;
+      width: 100%;
+      padding: 1.8rem;
+    }
+    .modal h2 {
+      margin-bottom: 0.6rem;
+    }
+    .modal p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.3rem;
+    }
+    .modal-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
 </head>
 <body>
+  <!-- TOP NAVIGATION (Static Portal Style) -->
   <header>
-    <div class="brand">
-      <span>STL &rarr; Triangle TXT Dump</span>
-      <span class="badge">Binary &amp; ASCII STL</span>
-    </div>
-    <div class="controls">
-      <input id="stlFileInput" type="file" accept=".stl" style="display: none;" />
-      <button id="pickFileBtn" class="primary">Choose .STL File</button>
-      <select id="formatMode" title="Output verbosity">
-        <option value="compact">Compact (1 line per triangle: T# | V1 | V2 | V3)</option>
-        <option value="detailed">Detailed (Includes Normal &amp; Edge Lengths)</option>
-      </select>
-      <button id="copyBtn">Copy TXT</button>
-      <button id="downloadTxtBtn" class="success">Download .TXT</button>
-    </div>
+    <a href="#" class="brand">
+      GRIDLESS <span class="brand-tag">3D ENGINE</span>
+    </a>
+    <nav>
+      <a href="#games">GAMES</a>
+      <a href="#worlds">3D WORLDS</a>
+      <a href="#made-by-you">MADE BY YOU</a>
+      <a href="editor.html" class="nav-create">CREATE</a>
+      <button onclick="openModal()">PUBLISH / CONTACT</button>
+    </nav>
   </header>
 
-  <div id="dropzone" class="dropzone">
-    <p><strong>Drop an .STL file here</strong> or click <strong>Choose .STL File</strong> to dump every triangle into readable text.</p>
-    <span id="fileInfo" style="font-size: 12px; color: var(--muted);">No file loaded</span>
+  <!-- HERO -->
+  <section class="hero">
+    <h1>Welcome to Gridless</h1>
+    <p>Build 3D games in a UEFN-style browser editor with real-time view culling for Chromebooks, save straight to your computer folder, or play community games below.</p>
+    <div class="hero-btns">
+      <a href="editor.html" class="btn btn-primary">OPEN THE 3D GAME EDITOR</a>
+      <button class="btn btn-secondary" onclick="openModal()">SUBMIT A GAME</button>
+    </div>
+  </section>
+
+  <main>
+    <!-- SECTION 1: FEATURED / COMMUNITY GAMES -->
+    <section class="portal-section" id="games">
+      <div class="section-title">
+        <span>Games</span>
+        <span class="section-sub">Reviewed &amp; hosted on Gridless</span>
+      </div>
+      <div class="game-grid">
+        <!-- ===================================================================
+             ADD NEW REVIEWED GAMES HERE:
+             Copy one <a href="...">...</a> card block and paste it below!
+             Note: Adding onclick="launchInPortal(event, this.href, 'Title')"
+             opens it inside the Static Portal player bar, or remove onclick to
+             open the .html file directly.
+             =================================================================== -->
+        <a href="3ddinorunner.html" class="game-card" onclick="launchInPortal(event, this.href, '3D Dino Runner')">
+          <div class="card-banner">
+            🦖
+            <span class="card-tag">3D Runner</span>
+          </div>
+          <div class="card-content">
+            <div>
+              <div class="card-title">3D Dino Runner</div>
+              <div class="card-desc">Fast-paced 3D obstacle runner optimized for smooth 60FPS on Chromebook.</div>
+            </div>
+            <div class="card-meta">
+              <span>By Gridless</span>
+              <span class="play-label">▶ PLAY</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 3D WORLDS & DEMOS -->
+    <section class="portal-section" id="worlds">
+      <div class="section-title">
+        <span>3D Worlds &amp; Demos</span>
+        <span class="section-sub">Maps, obbies, and custom 3D model scenes</span>
+      </div>
+      <div class="game-grid">
+        <a href="skyline-obby.html" class="game-card" onclick="launchInPortal(event, this.href, 'Skyline Obby')">
+          <div class="card-banner">
+            🏙️
+            <span class="card-tag">Obby</span>
+          </div>
+          <div class="card-content">
+            <div>
+              <div class="card-title">Skyline Obby</div>
+              <div class="card-desc">Jump across floating platforms with dynamic view-distance culling.</div>
+            </div>
+            <div class="card-meta">
+              <span>By Community</span>
+              <span class="play-label">▶ PLAY</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MADE BY YOU (LOCALSTORAGE) -->
+    <section class="portal-section" id="made-by-you">
+      <div class="section-title">
+        <span>Made by you</span>
+        <span class="section-sub">Saved locally in your browser from the 3D Editor</span>
+      </div>
+      <div class="game-grid" id="localGamesGrid"></div>
+    </section>
+  </main>
+
+  <!-- STATIC PORTAL STYLE FULLSCREEN GAME PLAYER OVERLAY -->
+  <div id="playerOverlay">
+    <div class="player-bar">
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <button class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;" onclick="closePlayer()">◀ BACK TO PORTAL</button>
+        <strong id="playerTitle">Game Title</strong>
+      </div>
+      <span class="player-controls-hint">WASD / Arrows move • Space jumps</span>
+      <button class="btn btn-primary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;" onclick="toggleFullscreen()">FULLSCREEN</button>
+    </div>
+    <iframe id="gameFrame" src="about:blank"></iframe>
   </div>
 
-  <div class="meta-bar">
-    <span id="statusMsg" class="ok">Ready</span>
-    <span id="triStats">0 triangles</span>
-  </div>
-
-  <div class="output-wrap">
-    <textarea id="txtOutput" spellcheck="false" placeholder="Every triangle from your STL will appear here as plain text..."></textarea>
+  <!-- PUBLISH / CONTACT MODAL -->
+  <div class="modal-backdrop" id="submitModal">
+    <div class="modal">
+      <h2>Publish to Gridless</h2>
+      <p>Export your game as a single <code>.html</code> file from the 3D Editor, then send it over for review so it can be added to the main Games grid.</p>
+      <div class="modal-stack">
+        <a href="mailto:?subject=Gridless%20Game%20Submission" class="btn btn-primary" style="justify-content: center;">✉️ SEND FILE VIA GMAIL</a>
+        <a href="#submit-form" class="btn btn-secondary" style="justify-content: center;">📋 SUBMIT VIA GOOGLE FORMS</a>
+        <a href="#portal" class="btn btn-secondary" style="justify-content: center;">🕹️ VISIT STATIC PORTAL</a>
+        <button class="btn btn-secondary" style="justify-content: center; margin-top: 6px;" onclick="closeModal()">Close</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const fileInput = document.getElementById('stlFileInput');
-    const pickFileBtn = document.getElementById('pickFileBtn');
-    const dropzone = document.getElementById('dropzone');
-    const formatMode = document.getElementById('formatMode');
-    const copyBtn = document.getElementById('copyBtn');
-    const downloadTxtBtn = document.getElementById('downloadTxtBtn');
-    const txtOutput = document.getElementById('txtOutput');
-    const statusMsg = document.getElementById('statusMsg');
-    const triStats = document.getElementById('triStats');
-    const fileInfo = document.getElementById('fileInfo');
+    let activeBlobUrl = null;
 
-    let lastFileName = 'model';
-    let lastParsed = null;
-
-    function setStatus(msg, isOk = true) {
-      statusMsg.textContent = msg;
-      statusMsg.className = isOk ? 'ok' : 'err';
+    // 1. Static Portal style inline player
+    function launchInPortal(event, url, title) {
+      event.preventDefault();
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('gameFrame').src = url;
+      document.getElementById('playerOverlay').style.display = 'flex';
     }
 
-    function isAsciiSTL(buffer) {
-      const len = Math.min(buffer.byteLength, 2048);
-      const bytes = new Uint8Array(buffer, 0, len);
-      const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes).trimStart();
-      if (!text.toLowerCase().startsWith('solid')) return false;
-      // Check if there are non-ASCII/control bytes typical of binary STL
-      for (let i = 0; i < len; i++) {
-        const b = bytes[i];
-        if (b < 9 || (b > 13 && b < 32) || b === 127) {
-          return false;
-        }
-      }
-      return /facet\s+normal/i.test(new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 65536))));
-    }
-
-    function parseSTL(buffer) {
-      if (isAsciiSTL(buffer)) {
-        const text = new TextDecoder().decode(buffer);
-        const triangles = [];
-        const facetRegex = /facet\s+normal\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)([\s\S]*?)endfacet/gi;
-        const vertexRegex = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/gi;
-
-        let fm;
-        while ((fm = facetRegex.exec(text)) !== null) {
-          const n = [parseFloat(fm[1]), parseFloat(fm[2]), parseFloat(fm[3])];
-          const body = fm[4];
-          const verts = [];
-          let vm;
-          vertexRegex.lastIndex = 0;
-          while ((vm = vertexRegex.exec(body)) !== null) {
-            verts.push([parseFloat(vm[1]), parseFloat(vm[2]), parseFloat(vm[3])]);
-          }
-          if (verts.length === 3) {
-            triangles.push({ n, v1: verts[0], v2: verts[1], v3: verts[2] });
-          }
-        }
-        return { format: 'ASCII STL', triangles };
-      }
-
-      if (buffer.byteLength < 84) {
-        throw new Error('File is too small to be a valid STL.');
-      }
-
-      const view = new DataView(buffer);
-      const triCount = view.getUint32(80, true);
-      const expectedBytes = 84 + triCount * 50;
-      if (buffer.byteLength < expectedBytes) {
-        throw new Error(`Incomplete binary STL: expected ${expectedBytes} bytes for ${triCount} triangles, got ${buffer.byteLength}.`);
-      }
-
-      const triangles = new Array(triCount);
-      let offset = 84;
-      for (let i = 0; i < triCount; i++) {
-        const nx = view.getFloat32(offset, true); offset += 4;
-        const ny = view.getFloat32(offset, true); offset += 4;
-        const nz = view.getFloat32(offset, true); offset += 4;
-
-        const v1x = view.getFloat32(offset, true); offset += 4;
-        const v1y = view.getFloat32(offset, true); offset += 4;
-        const v1z = view.getFloat32(offset, true); offset += 4;
-
-        const v2x = view.getFloat32(offset, true); offset += 4;
-        const v2y = view.getFloat32(offset, true); offset += 4;
-        const v2z = view.getFloat32(offset, true); offset += 4;
-
-        const v3x = view.getFloat32(offset, true); offset += 4;
-        const v3y = view.getFloat32(offset, true); offset += 4;
-        const v3z = view.getFloat32(offset, true); offset += 4;
-
-        offset += 2; // attribute byte count
-
-        triangles[i] = {
-          n: [nx, ny, nz],
-          v1: [v1x, v1y, v1z],
-          v2: [v2x, v2y, v2z],
-          v3: [v3x, v3y, v3z]
-        };
-      }
-
-      return { format: 'Binary STL', triangles };
-    }
-
-    function fmtNum(n) {
-      return Number.isFinite(n) ? n.toFixed(2) : '0.00';
-    }
-
-    function fmtVec(v) {
-      return `(${fmtNum(v[0])}, ${fmtNum(v[1])}, ${fmtNum(v[2])})`;
-    }
-
-    function dist3(a, b) {
-      const dx = a[0] - b[0];
-      const dy = a[1] - b[1];
-      const dz = a[2] - b[2];
-      return Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-
-    function renderText(parsed, fileName, mode) {
-      const { format, triangles } = parsed;
-      let minX = Infinity, minY = Infinity, minZ = Infinity;
-      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-
-      for (const t of triangles) {
-        for (const p of [t.v1, t.v2, t.v3]) {
-          if (p[0] < minX) minX = p[0];
-          if (p[1] < minY) minY = p[1];
-          if (p[2] < minZ) minZ = p[2];
-          if (p[0] > maxX) maxX = p[0];
-          if (p[1] > maxY) maxY = p[1];
-          if (p[2] > maxZ) maxZ = p[2];
-        }
-      }
-
-      const lines = [
-        `FILE: ${fileName}`,
-        `FORMAT: ${format}`,
-        `TRIANGLES: ${triangles.length}`,
-        `BOUNDS X: [${fmtNum(minX)}, ${fmtNum(maxX)}] (size ${fmtNum(maxX - minX)})`,
-        `BOUNDS Y: [${fmtNum(minY)}, ${fmtNum(maxY)}] (size ${fmtNum(maxY - minY)})`,
-        `BOUNDS Z: [${fmtNum(minZ)}, ${fmtNum(maxZ)}] (size ${fmtNum(maxZ - minZ)})`,
-        `--- TRIANGLES ---`
-      ];
-
-      if (mode === 'compact') {
-        for (let i = 0; i < triangles.length; i++) {
-          const t = triangles[i];
-          lines.push(`T${i + 1}: ${fmtVec(t.v1)} -> ${fmtVec(t.v2)} -> ${fmtVec(t.v3)}`);
-        }
-      } else {
-        for (let i = 0; i < triangles.length; i++) {
-          const t = triangles[i];
-          const e12 = fmtNum(dist3(t.v1, t.v2));
-          const e23 = fmtNum(dist3(t.v2, t.v3));
-          const e31 = fmtNum(dist3(t.v3, t.v1));
-          lines.push(
-            `T${i + 1}: V1=${fmtVec(t.v1)} V2=${fmtVec(t.v2)} V3=${fmtVec(t.v3)} | N=${fmtVec(t.n)} | edges=${e12},${e23},${e31}`
-          );
-        }
-      }
-
-      return lines.join('
-');
-    }
-
-    async function processFile(file) {
-      if (!file) return;
-      try {
-        setStatus(`Reading ${file.name}...`, true);
-        const buf = await file.arrayBuffer();
-        const parsed = parseSTL(buf);
-        lastParsed = parsed;
-        lastFileName = file.name;
-
-        const out = renderText(parsed, file.name, formatMode.value);
-        txtOutput.value = out;
-        fileInfo.textContent = `${file.name} (${parsed.format})`;
-        triStats.textContent = `${parsed.triangles.length.toLocaleString()} triangles`;
-        setStatus(`Converted ${parsed.triangles.length.toLocaleString()} triangles to text`, true);
-      } catch (err) {
-        setStatus(err && err.message ? err.message : String(err), false);
+    function closePlayer() {
+      document.getElementById('playerOverlay').style.display = 'none';
+      document.getElementById('gameFrame').src = 'about:blank';
+      if (activeBlobUrl) {
+        URL.revokeObjectURL(activeBlobUrl);
+        activeBlobUrl = null;
       }
     }
 
-    pickFileBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        processFile(e.target.files[0]);
+    function toggleFullscreen() {
+      const iframe = document.getElementById('gameFrame');
+      if (iframe.requestFullscreen) {
+        iframe.requestFullscreen();
       }
-      fileInput.value = '';
-    });
+    }
 
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-        processFile(e.dataTransfer.files[0]);
-      }
-    });
+    // 2. Load "Made by you" games saved from editor.html
+    function renderLocalGames() {
+      const grid = document.getElementById('localGamesGrid');
+      const saved = JSON.parse(localStorage.getItem('gridless_my_games') || '[]');
 
-    formatMode.addEventListener('change', () => {
-      if (!lastParsed) return;
-      txtOutput.value = renderText(lastParsed, lastFileName, formatMode.value);
-      setStatus(`Updated format (${formatMode.value})`, true);
-    });
-
-    copyBtn.addEventListener('click', async () => {
-      if (!txtOutput.value) return;
-      try {
-        await navigator.clipboard.writeText(txtOutput.value);
-        setStatus('Copied triangle text to clipboard', true);
-      } catch {
-        txtOutput.select();
-        document.execCommand('copy');
-        setStatus('Copied triangle text to clipboard', true);
-      }
-    });
-
-    downloadTxtBtn.addEventListener('click', () => {
-      if (!txtOutput.value) {
-        setStatus('Load an .STL file first.', false);
+      if (saved.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; background: var(--bg-card); border: 1px dashed var(--border); border-radius: 8px; padding: 1.5rem; color: var(--text-muted); font-size: 0.9rem;">
+          No local games saved yet. Open the <strong>3D Game Editor</strong> and click <strong>SAVE TO PORTAL</strong> to test your creations right here!
+        </div>`;
         return;
       }
-      const stem = lastFileName.replace(/\.stl$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'model';
-      const blob = new Blob([txtOutput.value], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${stem}_triangles.txt`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      setStatus(`Downloaded ${stem}_triangles.txt`, true);
-    });
+
+      grid.innerHTML = saved.map((game, index) => `
+        <a href="#" class="game-card" onclick="launchLocalBlob(event, ${index})">
+          <button class="remove-local-btn" title="Remove game" onclick="removeLocalGame(event, ${index})">X</button>
+          <div class="card-banner">
+            🎮
+            <span class="card-tag">Local Build</span>
+          </div>
+          <div class="card-content">
+            <div>
+              <div class="card-title">${escapeHtml(game.title || 'Untitled Game')}</div>
+              <div class="card-desc">${escapeHtml(game.desc || 'Custom 3D world created in Gridless Editor.')}</div>
+            </div>
+            <div class="card-meta">
+              <span>Saved locally</span>
+              <span class="play-label">▶ PLAY</span>
+            </div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function launchLocalBlob(event, index) {
+      event.preventDefault();
+      const saved = JSON.parse(localStorage.getItem('gridless_my_games') || '[]');
+      const game = saved[index];
+      if (!game) return;
+
+      if (activeBlobUrl) {
+        URL.revokeObjectURL(activeBlobUrl);
+      }
+      const blob = new Blob([game.html], { type: 'text/html' });
+      activeBlobUrl = URL.createObjectURL(blob);
+      launchInPortal(event, activeBlobUrl, game.title || 'Untitled Game');
+    }
+
+    function removeLocalGame(event, index) {
+      event.preventDefault();
+      event.stopPropagation();
+      const saved = JSON.parse(localStorage.getItem('gridless_my_games') || '[]');
+      saved.splice(index, 1);
+      localStorage.setItem('gridless_my_games', JSON.stringify(saved));
+      renderLocalGames();
+    }
+
+    // 3. Modal controls
+    function openModal() {
+      document.getElementById('submitModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('submitModal').style.display = 'none';
+    }
+
+    window.onclick = function(e) {
+      if (e.target === document.getElementById('submitModal')) {
+        closeModal();
+      }
+    };
+
+    renderLocalGames();
   </script>
 </body>
 </html>

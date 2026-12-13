@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longbow — Gridless</title>
+<style>html,body{margin:0;height:100%;background:#cfe6ff;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="gl-core.js"></script>
+<script>
+const G = GL.init({ bg: 0xcfe6ff, fogNear: 50, fogFar: 190 });
+const { scene, controllers, buzz } = G, A = GL.audio, { mat } = GL, V = THREE.Vector3;
+GL.scenery(scene);
+const sun = new THREE.DirectionalLight(0xfff1d0, .8); sun.position.set(-4, 8, 3); scene.add(sun);
+
+/* range: wooden platform, three target stands */
+const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.7, .16, 28), mat(0x8a6240, { flatShading: false })); deck.position.y = .08; scene.add(deck);
+const wood = mat(0x7a5434), RING = [0xf5f5f0, 0x222831, 0x3a8dde, 0xe5484d, 0xffc53d], PTS = [2, 4, 6, 8, 10];
+const targets = [-15, -24, -33].map((z, i) => {
+  const g = new THREE.Group();
+  RING.forEach((c, k) => { const r = .6 - k * .12, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .06, 32).rotateX(Math.PI / 2), mat(c, { flatShading: false, roughness: .8 })); m.position.z = k * .004; g.add(m); });
+  for (const s of [-.4, .4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.07, 1.7, .07), wood); l.position.set(s, -.85, -.08); l.rotation.z = -s * .12; g.add(l); }
+  g.position.set(0, 1.7, z); scene.add(g); return { g, z, ph: i * 2.1 };
+});
+
+/* bow + hand */
+const bowGeo = new THREE.TorusGeometry(.42, .02, 6, 18, Math.PI).rotateZ(-Math.PI / 2).rotateY(Math.PI / 2).scale(1, 1, .32);
+const strGeo = new THREE.BufferGeometry().setFromPoints([new V(0, .42, 0), new V(0, 0, 0), new V(0, -.42, 0)]);
+const bow = new THREE.Group(), string = new THREE.Line(strGeo, new THREE.LineBasicMaterial({ color: 0xf2efe6 }));
+bow.add(new THREE.Mesh(bowGeo, mat(0x6b3f22, { flatShading: false })), string);
+const grip = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .16, 10), mat(0x1c1c22)); bow.add(grip);
+let bowCtl = null;
+controllers.forEach(c => {
+  c.addEventListener('ready', () => {
+    if (c.userData.hand === 'left') { c.add(bow); bowCtl = c; }
+    else c.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.03, 1), mat(0xd9a066, { flatShading: false })));
+  });
+  c.addEventListener('selectstart', () => { if (c.userData.hand === 'right') press(); });
+  c.addEventListener('selectend', () => { if (c.userData.hand === 'right') release(); });
+});
+const hand = h => controllers.find(c => c.userData.hand === h && c.userData.on);
+
+/* arrows */
+function makeArrow() {
+  const g = new THREE.Group(), shaft = mat(0xe8d9b5, { flatShading: false });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .72, 6).rotateX(Math.PI / 2), shaft));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.012, .06, 6).rotateX(Math.PI / 2), mat(0x9aa3ad, { metalness: .8 })); tip.position.z = .39; g.add(tip);
+  for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.025, .09), mat(0xe5484d, { side: THREE.DoubleSide })); f.rotation.z = i * 1.047; f.rotation.y = Math.PI / 2; f.position.z = -.3; f.rotation.order = 'ZYX'; g.add(f); }
+  return g;
+}
+const hud = GL.panel(2.6, 1.2, 280); hud.m.position.set(0, 3.1, -7); scene.add(hud.m);
+let state = 'menu', score = 0, left = 0, level = 1, nock = null, draw = 0, best = 0, pressAt = 0, msg = '';
+const flying = [], stuck = [], lp = new V(), rp = new V(), aim = new V(), prev = new V();
+function drawHUD() {
+  const g = hud.g, w = hud.c.width, h = hud.c.height; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(20,28,50,.72)'; g.fillRect(0, 0, w, h);
+  g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 74px system-ui'; g.fillText(state === 'menu' ? 'Longbow' : score + ' pts', w / 2, 100);
+  g.font = '600 32px system-ui'; g.fillStyle = '#cfe0ff';
+  g.fillText(state === 'play' ? 'Arrows ' + left + '   Round ' + level + '   Best ' + best : (msg || 'Hold your left hand out, pull the right trigger near it'), w / 2, 170);
+  g.fillText(state === 'play' ? msg : 'Pull the trigger to start', w / 2, 220); hud.tex.needsUpdate = true;
+}
+function startRound() { stuck.concat(flying).forEach(a => a.g.parent && a.g.parent.remove(a.g)); stuck.length = flying.length = 0; score = 0; left = 10; msg = ''; state = 'play'; drawHUD(); }
+function press() {
+  const L = hand('left'), R = hand('right'); if (!L || !R) return;
+  if (state !== 'play') { if (performance.now() - pressAt > 600) startRound(); return; }
+  L.getWorldPosition(lp); R.getWorldPosition(rp);
+  if (left > 0 && !nock && lp.distanceTo(rp) < .5) { nock = makeArrow(); scene.add(nock); draw = 0; }
+}
+function release() {
+  if (!nock) return; const L = hand('left');
+  if (draw > .12 && L) {
+    flying.push({ g: nock, v: aim.clone().multiplyScalar(draw * 85) }); left--; buzz(L, .9, 90);
+    A.tone('triangle', 240, A.ctx.currentTime, .18, .2, { to: 90 }); A.noise(A.ctx.currentTime, .08, .12, 3000);
+  } else scene.remove(nock);
+  nock = null; draw = 0;
+}
+function sticky(a, parent, point, pts) {
+  a.g.position.copy(point); a.g.visible = true; parent.attach(a.g); stuck.push(a);
+  const t = A.ctx.currentTime; A.tone('sine', pts ? 130 : 90, t, .12, .35, { to: 60 }); if (pts >= 8) A.tone('triangle', 1200, t + .02, .35, .12);
+}
+G.run((dt, t) => {
+  const L = hand('left'), R = hand('right');
+  if (L && R) {
+    L.getWorldPosition(lp); R.getWorldPosition(rp); aim.set(0, 0, -1).transformDirection(L.matrixWorld);
+    if (nock) {
+      draw = Math.max(0, Math.min(.65, (lp.x - rp.x) * aim.x + (lp.y - rp.y) * aim.y + (lp.z - rp.z) * aim.z));
+      nock.position.copy(lp).addScaledVector(aim, .12 - draw); nock.lookAt(nock.position.clone().add(aim));
+      const n = bow.worldToLocal(rp.clone()); strGeo.attributes.position.setXYZ(1, 0, 0, Math.max(0, draw) * 1 * .9); strGeo.attributes.position.needsUpdate = true;
+      if (draw > .1) buzz(L, draw * .5, 18);
+    } else if (strGeo.attributes.position.getZ(1) !== 0) { strGeo.attributes.position.setXYZ(1, 0, 0, 0); strGeo.attributes.position.needsUpdate = true; }
+  }
+  const amp = Math.min(2.6, (level - 1) * .6);
+  targets.forEach(o => o.g.position.x = Math.sin(t * .8 + o.ph) * amp * (1 + o.z / -40));
+  for (let i = flying.length - 1; i >= 0; i--) {
+    const a = flying[i]; prev.copy(a.g.position); a.v.y -= 9.8 * dt; a.g.position.addScaledVector(a.v, dt); a.g.lookAt(a.g.position.clone().add(a.v));
+    let done = false;
+    for (const o of targets) if (prev.z > o.z && a.g.position.z <= o.z) {
+      const k = (prev.z - o.z) / (prev.z - a.g.position.z), x = prev.x + (a.g.position.x - prev.x) * k, y = prev.y + (a.g.position.y - prev.y) * k;
+      const d = Math.hypot(x - o.g.position.x, y - o.g.position.y);
+      if (d < .6) { const pts = PTS[Math.min(4, Math.floor((.6 - d) / .12))]; score += pts; msg = pts + ' points'; buzz(L || controllers[0], .6, 60); sticky(a, o.g, new V(x, y, o.z + .03), pts); done = true; break; }
+    }
+    if (!done && a.g.position.y < .05) { msg = 'Miss'; sticky(a, scene, new V(a.g.position.x, .05, a.g.position.z), 0); done = true; }
+    if (done) { flying.splice(i, 1); drawHUD(); }
+  }
+  if (state === 'play' && left === 0 && !nock && !flying.length) {
+    best = Math.max(best, score); state = 'end'; pressAt = performance.now(); level++; msg = score + ' points. Targets get faster next round.'; drawHUD();
+  }
+});
+drawHUD();
+G.ui('Longbow', 'Hold the bow in your left hand. Hold the right trigger near it, pull back, and release to shoot.', null, () => { state = 'menu'; nock = null; drawHUD(); });
+</script></body></html>

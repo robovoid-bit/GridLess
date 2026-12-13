@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strike Lane — Gridless</title>
+<style>html,body{margin:0;height:100%;background:#0a0716;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="gl-core.js"></script>
+<script>
+const G = GL.init({ bg: 0x0a0716, fogNear: 14, fogFar: 36 });
+const { scene, controllers, buzz } = G, A = GL.audio, { mat, glow } = GL, V = THREE.Vector3;
+scene.add(new THREE.PointLight(0xffe2c0, .9, 30).translateY(3).translateZ(-6)); scene.add(new THREE.PointLight(0xff4fa3, .6, 20).translateY(2.5).translateZ(-14));
+
+/* alley: wood lane with painted boards, neon walls, gutters, pit */
+const lc = document.createElement('canvas'); lc.width = 256; lc.height = 1024; const lx = lc.getContext('2d');
+lx.fillStyle = '#d9a45f'; lx.fillRect(0, 0, 256, 1024);
+for (let i = 0; i < 39; i++) { lx.fillStyle = i % 2 ? 'rgba(120,70,20,.10)' : 'rgba(255,230,170,.08)'; lx.fillRect(i * 6.5, 0, 6.5, 1024); lx.fillStyle = 'rgba(90,50,10,.25)'; lx.fillRect(i * 6.5, 0, 1, 1024); }
+lx.fillStyle = '#5a3414'; for (let k = 0; k < 7; k++) { const x = 128 + (k - 3) * 28, y = 330 + Math.abs(k - 3) * 22; lx.beginPath(); lx.moveTo(x, y - 14); lx.lineTo(x - 7, y + 8); lx.lineTo(x + 7, y + 8); lx.fill(); }
+const lt = new THREE.CanvasTexture(lc);
+const lane = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 17.5), new THREE.MeshStandardMaterial({ map: lt, roughness: .25, metalness: .05 })); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -9.3); scene.add(lane);
+const dark = mat(0x14121f, { metalness: .6, roughness: .4 });
+for (const s of [-1, 1]) {
+  const gt = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, 17.5, 14, 1, true, s > 0 ? Math.PI : 0, Math.PI).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b1830, side: THREE.DoubleSide, metalness: .6, roughness: .4 }));
+  gt.position.set(s * .64, -.0, -9.3); scene.add(gt);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(.2, 3.2, 20), mat(0x1c1633)); wall.position.set(s * 2.4, 1.6, -9); scene.add(wall);
+  const neon = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 20), glow(s > 0 ? 0xff4fa3 : 0x2fd0ff)); neon.position.set(s * 2.28, 2.5, -9); scene.add(neon);
+  const n2 = neon.clone(); n2.position.y = .45; scene.add(n2);
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 24).rotateX(-Math.PI / 2), mat(0x241c3a, { roughness: .3, metalness: .3, flatShading: false })); floor.position.set(0, -.02, -7); scene.add(floor);
+const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, .2, 24), mat(0x120e22)); roof.position.set(0, 3.2, -8); scene.add(roof);
+const pit = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, .3), mat(0x050409)); pit.position.set(0, .8, -18.5); scene.add(pit);
+for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, .04, .25), glow(0xfff0d8)); l.position.set(0, 3.08, -2 - i * 4.5); scene.add(l); }
+
+/* pins: smooth lathe silhouette, red stripes */
+const prof = [[0, 0], [.03, 0], [.037, .02], [.045, .08], [.05, .13], [.045, .2], [.03, .27], [.022, .3], [.024, .33], [.032, .36], [.035, .39], [.03, .4], [0, .41]].map(p => new THREE.Vector2(p[0] * 1.35, p[1] * 1.35));
+const pinGeo = new THREE.LatheGeometry(prof, 16), stripeGeo = new THREE.LatheGeometry([[.0345, .31], [.0375, .32], [.0405, .33], [.0345, .34]].map(p => new THREE.Vector2(p[0] * 1.35, p[1] * 1.35)), 16);
+const pinMat = mat(0xf5f3ee, { flatShading: false, roughness: .3 }), stripeMat = mat(0xe5484d, { flatShading: false });
+const pins = [];
+for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(pinGeo, pinMat), new THREE.Mesh(stripeGeo, stripeMat));
+  const hx = (c - r / 2) * .3, hz = -16 - r * .26; g.position.set(hx, 0, hz); scene.add(g); pins.push({ g, hx, hz, down: false, fall: null, v: new V(), t: 0 });
+}
+function setPins(onlyStanding) { for (const p of pins) { if (onlyStanding && p.down) { p.g.visible = false; p.dead = true; continue; } p.g.visible = true; p.dead = false; p.down = false; p.fall = null; p.g.position.set(p.hx, 0, p.hz); p.g.quaternion.identity(); } }
+function knock(p, dir, sp) {
+  if (p.down || p.dead) return; p.down = true; p.fall = dir.clone().setY(0).normalize(); p.v.copy(p.fall).multiplyScalar(sp); p.t = 0; A.clack(A.ctx.currentTime, .5);
+}
+
+/* ball on rack */
+const ballMat = mat(0x3a6bff, { flatShading: false, roughness: .15, metalness: .3 });
+const ball = new THREE.Group(); ball.add(new THREE.Mesh(new THREE.SphereGeometry(.11, 28, 18), ballMat));
+for (const [x, y] of [[-.025, .035], [.025, .035], [0, -.03]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .02, 10), mat(0x0b0b12)); h.position.set(x, y + .06, -.095); h.rotation.x = Math.PI / 2 - .3; ball.add(h); }
+scene.add(ball);
+const rack = new THREE.Mesh(new THREE.CylinderGeometry(.14, .17, .78, 18), mat(0x2a2540, { flatShading: false })); rack.position.set(-.75, .39, -.5); scene.add(rack);
+const RACK = new V(-.75, .9, -.5);
+const bs = { st: 'rack', v: new V(), t: 0, still: 0 };
+G.grabbable(ball, { r: .12, onGrab: () => { bs.st = 'held'; }, onRelease: (o, v) => { const sp = v.length(); if (sp > 12) v.multiplyScalar(12 / sp); bs.v.copy(v); bs.st = 'roll'; bs.t = 0; bs.still = 0; } });
+function toRack() { ball.userData.home.attach(ball); ball.position.copy(RACK); ball.quaternion.identity(); bs.st = 'rack'; bs.v.set(0, 0, 0); }
+toRack();
+
+/* scoring: standard ten-frame rules */
+const rolls = [];
+function total(r) { let s = 0, i = 0; for (let f = 0; f < 10; f++) { if (r[i] === 10) { s += 10 + (r[i + 1] || 0) + (r[i + 2] || 0); i++; } else if (r[i + 1] !== undefined && r[i] + r[i + 1] === 10) { s += 10 + (r[i + 2] || 0); i += 2; } else { s += (r[i] || 0) + (r[i + 1] || 0); i += 2; } } return s; }
+let frame = 1, rf = [], before = 10, over = false, msg = 'Grab the ball with the grip button, swing, and let go.';
+const hud = GL.panel(2.6, 1.1, 280); hud.m.position.set(0, 2.5, -13); scene.add(hud.m);
+function drawHUD() {
+  const g = hud.g, w = hud.c.width, h = hud.c.height; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(14,10,30,.78)'; g.fillRect(0, 0, w, h); g.textAlign = 'center';
+  g.fillStyle = '#fff'; g.font = '700 84px system-ui'; g.fillText(String(total(rolls)), w / 2, 100);
+  g.font = '600 32px system-ui'; g.fillStyle = '#ffb3d9'; g.fillText(over ? 'Game over. Press A to play again.' : 'Frame ' + frame + ' of 10   Ball ' + (rf.length + 1), w / 2, 160);
+  g.fillStyle = '#c9c1ff'; g.fillText(msg, w / 2, 210); hud.tex.needsUpdate = true;
+}
+function settle() {
+  const standing = pins.filter(p => !p.down && !p.dead).length, down = before - standing; rolls.push(down); rf.push(down);
+  msg = down === 0 ? 'Gutter ball' : standing === 0 ? (before === 10 && rf.length === 1 || before === 10 && frame === 10 ? 'Strike!' : 'Spare!') : down + (down === 1 ? ' pin' : ' pins');
+  if (standing === 0) for (let k = 0; k < 4; k++) A.pluck(523 * Math.pow(1.26, k), A.ctx.currentTime + k * .12, .5);
+  let reset = false, nextFrame = false;
+  if (frame < 10) { if (standing === 0 || rf.length === 2) { reset = true; nextFrame = true; } }
+  else { if (standing === 0) reset = true; const bonus = rf[0] === 10 || (rf.length > 1 && rf[0] + rf[1] === 10); if ((rf.length === 2 && !bonus) || rf.length === 3) over = true; }
+  drawHUD();
+  setTimeout(() => {
+    if (nextFrame) { frame++; rf = []; }
+    if (over) { drawHUD(); return; }
+    setPins(!reset); before = reset ? 10 : standing; toRack(); drawHUD();
+  }, 1400);
+}
+controllers.forEach(c => c.addEventListener('ready', () => { if (!c.userData.shown) { c.userData.shown = 1; c.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.03, 1), mat(0xe0b08a, { flatShading: false }))); } }));
+let resolving = false;
+G.run((dt, t) => {
+  G.move(dt, 2);
+  if (controllers.some(c => c.userData.in && c.userData.in.aP) && over) { rolls.length = 0; rf = []; frame = 1; before = 10; over = false; setPins(false); toRack(); msg = 'New game'; drawHUD(); }
+  if (bs.st === 'roll') {
+    const p = ball.position, v = bs.v; bs.t += dt; v.y -= 9.8 * dt; p.addScaledVector(v, dt);
+    const inGutter = Math.abs(p.x) > .53 && p.z < -.4 && p.z > -18, floorY = inGutter ? .05 : (p.z < -.4 && p.z > -18 ? .11 : .11);
+    if (p.y < floorY) { p.y = floorY; if (v.y < -1) { A.thud(A.ctx.currentTime, Math.min(.6, -v.y * .1)); } v.y = Math.abs(v.y) > 1.5 ? -v.y * .15 : 0; const f = Math.exp(-.12 * dt); v.x *= f; v.z *= f; }
+    if (inGutter) { v.x *= .9; }
+    ball.rotation.x -= v.z * dt * 9; ball.rotation.z += v.x * dt * 9;
+    if (p.y < .4 && p.z < -15 && p.z > -17.4) for (const q of pins) if (!q.down && !q.dead && Math.hypot(p.x - q.g.position.x, p.z - q.g.position.z) < .17) { knock(q, new V(q.g.position.x - p.x + v.x * .05, 0, v.z * .3 + (q.g.position.z - p.z)), Math.max(1.5, Math.hypot(v.x, v.z) * .5)); v.multiplyScalar(.97); }
+    bs.still = Math.hypot(v.x, v.z) < .25 ? bs.still + dt : 0;
+    const crossed = p.z < -1.2;
+    if (p.y < -2 || p.z < -17.6 || bs.still > .8 || bs.t > 12) {
+      if (!resolving && crossed) { resolving = true; setTimeout(() => { settle(); resolving = false; }, 1500); bs.st = 'wait'; }
+      else if (!crossed) { toRack(); msg = 'Roll it down the lane'; drawHUD(); } else bs.st = 'wait';
+    }
+  }
+  for (const q of pins) if (q.down && q.fall && !q.dead) {
+    q.t += dt; const ang = Math.min(Math.PI / 2 * .96, q.t * 5); q.g.quaternion.setFromAxisAngle(new V(q.fall.z, 0, -q.fall.x).normalize(), ang);
+    q.g.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-1.2 * dt)); q.g.position.y = Math.sin(ang) * .05;
+    if (q.v.length() > .6) for (const o of pins) if (o !== q && !o.down && !o.dead && Math.hypot(o.g.position.x - q.g.position.x, o.g.position.z - q.g.position.z) < .15) knock(o, new V(o.g.position.x - q.g.position.x, 0, o.g.position.z - q.g.position.z).addScaledVector(q.v, .5), q.v.length() * .75);
+    if (q.g.position.z < -17.5) q.v.set(0, 0, 0);
+  }
+  if (bs.st === 'rack') ball.position.y = RACK.y + Math.sin(t * 2) * .01;
+});
+drawHUD();
+G.ui('Strike Lane', 'Grab the ball with your grip button, swing your arm, and release to bowl. Left stick walks, right stick turns. Ten frames, standard scoring.', null, () => { toRack(); });
+</script></body></html>

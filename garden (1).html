@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiet Garden — Gridless</title>
+<style>html,body{margin:0;height:100%;background:#cfe9ff;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="gl-core.js"></script>
+<script>
+const G = GL.init({ bg: 0xcfe9ff, fogNear: 25, fogFar: 120 });
+const { scene, controllers, buzz } = G, A = GL.audio, { mat, glow } = GL, V = THREE.Vector3;
+GL.sky(scene, 0x7fb8ff, 0xffe9d6);
+const sun = new THREE.DirectionalLight(0xfff0d8, .85); sun.position.set(-3, 8, 4); scene.add(sun);
+
+/* floating island: smooth grass top, faceted rock underside, drifting clouds and far islands */
+const grass = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, .3, 48).translate(0, -.15, 0), mat(0x7ccf6a, { flatShading: false, roughness: .9 })); scene.add(grass);
+const rock = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4.2, 9).rotateX(Math.PI).translate(0, -2.4, 0), mat(0x8a7f78)); scene.add(rock);
+for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, s = new THREE.Mesh(new THREE.IcosahedronGeometry(.18 + (i % 3) * .05, 0), mat(0xb7b0a8)); s.position.set(Math.cos(a) * 3.1, .05, Math.sin(a) * 3.1); scene.add(s); }
+const bloom = [0xff9ac7, 0xffd23f, 0xffffff, 0xb78bff];
+for (let i = 0; i < 28; i++) { const a = Math.random() * 6.283, r = 1.8 + Math.random() * 1.4, f = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .14, 5).translate(0, .07, 0), mat(0x4aa24b)), h = new THREE.Mesh(new THREE.IcosahedronGeometry(.03, 1), mat(bloom[i % 4], { flatShading: false })); h.position.y = .15; f.add(st, h); f.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - .4); scene.add(f); }
+const clouds = [];
+for (let i = 0; i < 9; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + Math.random() * .8, 1), glow(0xffffff, { fog: false })); b.position.set(k * 1.4 - 2, Math.random() * .4, Math.random()); b.scale.y = .55; c.add(b); } const a = i / 9 * 6.283; c.position.set(Math.cos(a) * (22 + Math.random() * 14), 4 + Math.random() * 12, Math.sin(a) * (22 + Math.random() * 14)); scene.add(c); clouds.push(c); }
+for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, .4, 10).translate(0, -.2, 0), mat(0x8fd37e)), new THREE.Mesh(new THREE.ConeGeometry(3, 3, 7).rotateX(Math.PI).translate(0, -1.9, 0), mat(0x9a8f88))); g.position.set(-18 + i * 12, 3 + i * 1.5, -28 - i * 4); scene.add(g); }
+
+/* stone table: sockets at the back, pieces at the front */
+const TY = .85, table = new THREE.Mesh(new THREE.CylinderGeometry(.95, 1.05, TY, 32).translate(0, TY / 2, 0), mat(0xcfc7bd, { flatShading: false, roughness: .8 })); table.position.set(0, 0, -1); scene.add(table);
+const TC = new V(0, TY, -1);
+const SHAPES = [
+  () => new THREE.BoxGeometry(.13, .13, .13), () => new THREE.IcosahedronGeometry(.075, 2), () => new THREE.ConeGeometry(.08, .17, 6),
+  () => new THREE.TorusGeometry(.07, .028, 10, 24), () => new THREE.OctahedronGeometry(.1, 0)
+];
+const COLS = [0xff8fa3, 0x6ec6ff, 0xffd166, 0x9be28f, 0xc9a2ff];
+const sockets = [], pieces = []; let level = 1, trees = 0, placed = 0, resetting = false;
+const slabGeo = new THREE.CylinderGeometry(.14, .15, .04, 20);
+function build() {
+  sockets.forEach(s => scene.remove(s.g)); pieces.forEach(p => { scene.remove(p); const i = G.grabbables.indexOf(p); if (i >= 0) G.grabbables.splice(i, 1); }); sockets.length = pieces.length = 0; placed = 0;
+  const n = Math.min(5, 3 + (level - 1 >> 1)), order = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, n);
+  order.forEach((sh, i) => {
+    const a = -.9 + i * (1.8 / (n - 1)), pos = new V(Math.sin(a) * .62, TY + .02, -1 - Math.cos(a) * .5 + .1);
+    const g = new THREE.Group(); g.position.copy(pos); g.add(new THREE.Mesh(slabGeo, mat(0x9d948a, { flatShading: false })));
+    const ghost = new THREE.Mesh(SHAPES[sh](), new THREE.MeshBasicMaterial({ color: COLS[sh], transparent: true, opacity: .35, depthWrite: false })); ghost.position.y = .13; g.add(ghost);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.13, .006, 6, 28).rotateX(Math.PI / 2), glow(COLS[sh])); ring.position.y = .03; g.add(ring);
+    scene.add(g); sockets.push({ g, sh, pos, ghost, full: false });
+    const p = new THREE.Mesh(SHAPES[sh](), mat(COLS[sh], { flatShading: sh % 2 === 0, roughness: .35, emissive: COLS[sh], emissiveIntensity: .12 }));
+    const pa = Math.PI * .5 + (i - (n - 1) / 2) * .55; p.position.set(Math.cos(pa) * .55 * 0 + (i - (n - 1) / 2) * .22, TY + .12, -.55 + Math.abs(i - (n - 1) / 2) * .05); p.userData.sh = sh; p.userData.spawn = p.position.clone(); p.userData.vy = 0; p.userData.air = false;
+    G.grabbable(p, { r: .1, onGrab: o => { o.userData.air = false; o.userData.vel = null; }, onRelease: (o, v) => { o.userData.vel = v.clone().multiplyScalar(.8); o.userData.air = true; trySocket(o); } }); scene.add(p); pieces.push(p);
+  });
+}
+function trySocket(o) {
+  const wp = o.getWorldPosition(new V());
+  for (const s of sockets) if (!s.full && wp.distanceTo(new V(s.pos.x, s.pos.y + .13, s.pos.z)) < .2) {
+    if (s.sh === o.userData.sh) {
+      s.full = true; o.userData.air = false; o.userData.locked = true; o.position.set(s.pos.x, s.pos.y + .13, s.pos.z); o.rotation.set(0, 0, 0); s.ghost.visible = false; placed++;
+      G.burst(o.position, COLS[s.sh], 14, 2); A.pluck(392 * Math.pow(1.122, placed * 2), A.ctx.currentTime, .9, .2); controllers.forEach(c => buzz(c, .3, 40));
+      if (placed === sockets.length) bloomUp();
+    } else { o.userData.vel = new V((Math.random() - .5), 1.2, (Math.random() - .5)); A.tone('sine', 200, A.ctx.currentTime, .12, .1, { to: 150 }); }
+    return;
+  }
+}
+/* each completed puzzle grows a tree on the island */
+const treeList = [];
+function bloomUp() {
+  resetting = true; const a = trees * 2.4 + 1, r = 1.9 + (trees % 3) * .5, g = new THREE.Group(); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - .6 + (Math.sin(a) < 0 ? -.4 : 0));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.05, .09, .9, 10).translate(0, .45, 0), mat(0x7a5436, { flatShading: false })));
+  const hue = COLS[trees % 5]; g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 1).translate(0, 1.15, 0), mat(0x58b86a)), new THREE.Mesh(new THREE.IcosahedronGeometry(.32, 1).translate(.3, .85, .1), mat(0x6fcc7a)), new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0).translate(-.2, 1.4, .3), mat(hue, { emissive: hue, emissiveIntensity: .3 })));
+  g.scale.setScalar(.01); scene.add(g); treeList.push({ g, t: 0 }); trees++; level++;
+  for (let k = 0; k < 6; k++) A.pluck(523 * [1, 1.125, 1.26, 1.5, 1.68, 2][k], A.ctx.currentTime + k * .14, 1.2, .18);
+  G.burst(g.position.clone().setY(1), 0xfff2a8, 40, 3);
+  setTimeout(() => { build(); resetting = false; drawHUD(); }, 4500); drawHUD();
+}
+const hud = GL.panel(1.6, .5, 300); hud.m.position.set(0, 1.9, -1.8); scene.add(hud.m);
+function drawHUD() { const g = hud.g, w = hud.c.width; g.clearRect(0, 0, w, hud.c.height); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, 0, w, hud.c.height); g.textAlign = 'center'; g.fillStyle = '#3a4a5f'; g.font = '700 54px system-ui'; g.fillText(resetting ? 'The garden grows' : 'Match each shape to its stone', w / 2, 90); g.font = '600 34px system-ui'; g.fillStyle = '#6b7b90'; g.fillText('Grip to pick up. Level ' + level + '   Trees ' + trees, w / 2, 140); hud.tex.needsUpdate = true; }
+controllers.forEach(c => c.addEventListener('ready', () => c.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.028, 1), mat(0xf2c9a0, { flatShading: false })))));
+
+/* slow pentatonic ambience */
+const PENT = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3]; let ambT = 0;
+G.run((dt, t) => {
+  G.move(dt, 1.8);
+  if ((ambT -= dt) < 0 && A.ctx) { ambT = 1.6 + Math.random() * 2.4; A.pluck(PENT[Math.random() * 7 | 0] / (Math.random() < .3 ? 2 : 1), A.ctx.currentTime, 2, .06); }
+  clouds.forEach((c, i) => { c.position.x += dt * (.25 + i * .03); if (c.position.x > 45) c.position.x = -45; });
+  for (const p of pieces) {
+    const u = p.userData; if (u.locked) { p.rotation.y += dt; p.position.y += Math.sin(t * 2 + u.sh) * .0004; continue; }
+    if (u.holder) continue;
+    if (u.air) {
+      u.vel = u.vel || new V(); u.vel.y -= 9.8 * dt; p.position.addScaledVector(u.vel, dt); p.rotation.x += dt * 2; p.rotation.y += dt;
+      const onTable = Math.hypot(p.position.x - TC.x, p.position.z - TC.z) < .95, floorY = onTable ? TY + .07 : .07;
+      if (p.position.y < floorY) { p.position.y = floorY; if (u.vel.y < -1) A.thud(A.ctx.currentTime, .25); u.vel.y *= -.25; u.vel.x *= .6; u.vel.z *= .6; if (Math.abs(u.vel.y) < .4 && Math.hypot(u.vel.x, u.vel.z) < .3) u.air = false; if (!onTable && !u.resp) u.resp = performance.now(); }
+      if (p.position.y < -3 || (u.resp && performance.now() - u.resp > 2500)) { p.position.copy(u.spawn); u.air = false; u.resp = 0; u.vel = new V(); }
+    }
+  }
+  treeList.forEach(o => { if (o.t < 1) { o.t = Math.min(1, o.t + dt * .5); const e = 1 - Math.pow(1 - o.t, 3); o.g.scale.setScalar(e * (1 + Math.sin(o.t * 9) * .04 * (1 - o.t))); } });
+});
+build(); drawHUD();
+G.ui('Quiet Garden', 'A calm puzzle. Pick up each shape with your grip button and set it on the matching stone. Every solved puzzle grows a tree. Left stick walks, right stick turns.', null, () => { });
+</script></body></html>

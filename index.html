@@ -1,783 +1,173 @@
-<html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Gridless — VR Game Hub</title>
-  <style>
-    :root {
-      --bg: #07090f;
-      --panel: #0e131f;
-      --card: #141b2c;
-      --border: #25314d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --cyan: #38bdf8;
-      --violet: #a855f7;
-      --amber: #f59e0b;
-      --green: #22c55e;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      overflow-x: hidden;
-    }
-
-    /* =====================================================================
-       PORTAL LOBBY VIEW
-       ===================================================================== */
-    #portal-view {
-      min-height: 100%;
-      display: flex;
-      flex-direction: column;
-      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
-                  radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.12), transparent 45%),
-                  var(--bg);
-      padding-bottom: 48px;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 16px 24px;
-      background: rgba(14, 19, 31, 0.9);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(10px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    .brand span {
-      color: var(--cyan);
-    }
-
-    .vr-pill {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #7dd3fc;
-    }
-
-    .search-wrap {
-      flex: 1;
-      max-width: 340px;
-      min-width: 200px;
-    }
-
-    .search-wrap input {
-      width: 100%;
-      padding: 10px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #080b12;
-      color: var(--text);
-      font-size: 14px;
-      outline: none;
-    }
-
-    .search-wrap input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 24px 20px 0;
-    }
-
-    .hero-box {
-      background: linear-gradient(125deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.14));
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      margin-bottom: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-
-    .hero-box h1 {
-      font-size: clamp(22px, 4vw, 32px);
-      font-weight: 900;
-      margin-bottom: 6px;
-    }
-
-    .hero-box p {
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-      max-width: 620px;
-    }
-
-    .vr-tip {
-      margin-top: 10px;
-      font-size: 12.5px;
-      color: #bae6fd;
-      background: rgba(2, 6, 23, 0.55);
-      border: 1px solid rgba(125, 211, 252, 0.25);
-      padding: 9px 13px;
-      border-radius: 12px;
-      line-height: 1.45;
-    }
-
-    .filter-row {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-
-    .filter-btn {
-      padding: 10px 18px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .filter-btn:hover {
-      border-color: var(--cyan);
-    }
-
-    .filter-btn.active {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--cyan);
-      color: #7dd3fc;
-    }
-
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 18px;
-    }
-
-    .game-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .game-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--cyan);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    .game-thumb {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      object-fit: cover;
-      display: block;
-      background: #0b101b;
-    }
-
-    .game-body {
-      padding: 14px 16px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-    }
-
-    .game-tags {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .tag {
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(168, 85, 247, 0.16);
-      color: #e9d5ff;
-      border: 1px solid rgba(168, 85, 247, 0.35);
-    }
-
-    .tag.vr {
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .game-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .game-desc {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-      flex: 1;
-    }
-
-    .play-cta {
-      margin-top: 8px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff;
-      font-weight: 800;
-      font-size: 13.5px;
-      text-align: center;
-    }
-
-    /* =====================================================================
-       ACTIVE GAME STAGE + FLOATING IN-GAME / IN-VR SWITCHER MENU
-       ===================================================================== */
-    #stage-view {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: #05070c;
-      display: none;
-      flex-direction: column;
-    }
-
-    #stage-view.open {
-      display: flex;
-    }
-
-    #game-frame {
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      background: #05070c;
-    }
-
-    /* Floating corner trigger button so you can open the game menu at any time */
-    #switcher-fab {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      z-index: 60;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 15px;
-      border-radius: 999px;
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      background: rgba(10, 15, 26, 0.88);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-
-    #switcher-fab:hover {
-      transform: scale(1.03);
-      background: rgba(15, 23, 42, 0.96);
-    }
-
-    #switcher-fab .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 10px var(--cyan);
-    }
-
-    /* In-Game / In-VR Game Switcher Drawer / Modal */
-    #switcher-drawer {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
-      background: rgba(5, 8, 15, 0.78);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-
-    #switcher-drawer.open {
-      display: flex;
-    }
-
-    .switcher-card {
-      width: 100%;
-      max-width: 680px;
-      max-height: 86vh;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
-    }
-
-    .switcher-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .switcher-head h2 {
-      font-size: 19px;
-      font-weight: 900;
-    }
-
-    .switcher-head small {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 500;
-      margin-top: 2px;
-    }
-
-    .head-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-ghost {
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #151d2e;
-      color: #fff;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--cyan);
-    }
-
-    .btn-lobby {
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 0;
-      background: var(--amber);
-      color: #111827;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .switcher-list {
-      overflow-y: auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 12px;
-      padding-right: 4px;
-    }
-
-    .switch-item {
-      text-align: left;
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      transition: 0.14s;
-    }
-
-    .switch-item:hover {
-      border-color: var(--cyan);
-    }
-
-    .switch-item.current {
-      border-color: var(--green);
-      background: rgba(34, 197, 94, 0.1);
-    }
-
-    .switch-item .s-name {
-      font-size: 14px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .switch-item .s-meta {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .switch-item .s-badge {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #86efac;
-    }
-
-    @media (max-width: 600px) {
-      .topbar {
-        padding: 14px 16px;
-      }
-      .hero-box {
-        padding: 18px;
-      }
-      .games-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
-</head>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gridless — VR games for Meta Quest</title>
+<style>
+:root{--ink:#080b1a;--deep:#0f1530;--card:#151c3d;--line:#2a3566;--text:#eef2ff;--mute:#9aa6d0;--sun:#ffb454;--rose:#ff5d8f;--sky:#5ad1ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);color:var(--text);font-family:'Avenir Next','Segoe UI',system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+#lobby{min-height:100%;max-width:1180px;margin:0 auto;padding:28px 22px 60px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.mark{font-size:30px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+.mark svg{width:34px;height:34px}
+.spacer{flex:1}
+#q{width:min(320px,100%);padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:var(--text);font:inherit}
+.hero{position:relative;border-radius:22px;overflow:hidden;min-height:340px;display:flex;align-items:flex-end;border:1px solid var(--line)}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,11,26,.92) 0%,rgba(8,11,26,.2) 65%)}
+.hero .txt{position:relative;padding:30px;max-width:620px;display:flex;flex-direction:column;gap:12px}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1;letter-spacing:-.035em}
+.hero p{color:#cfd7f5;line-height:1.5}
+.btn{align-self:flex-start;padding:14px 26px;border:0;border-radius:14px;background:var(--sun);color:#2a1600;font-weight:800;font-size:17px}
+.btn:hover{background:#ffc57a}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-weight:600}
+.chip[aria-pressed=true]{background:var(--text);color:var(--ink);border-color:var(--text)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.card.live:hover{transform:translateY(-4px);border-color:var(--sky)}
+.card img{width:100%;aspect-ratio:8/5;object-fit:cover;display:block}
+.card.soon img{filter:saturate(.45) brightness(.7)}
+.card .b{padding:16px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:19px;letter-spacing:-.01em}
+.card p{color:var(--mute);font-size:14px;line-height:1.45}
+.tag{font-size:13px;font-weight:700;color:var(--sky)}
+.card.soon .tag{color:var(--sun)}
+.note{color:var(--mute);font-size:14px;line-height:1.5;max-width:70ch}
+#stage{display:none;position:fixed;inset:0;background:#000}
+#stage.open{display:block}
+#frame{width:100%;height:100%;border:0;display:block}
+#fab{position:fixed;top:14px;left:14px;z-index:5;padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(8,11,26,.82);backdrop-filter:blur(8px);font-weight:700;opacity:.85}
+#drawer{display:none;position:fixed;inset:0;z-index:9;background:rgba(4,6,16,.8);align-items:center;justify-content:center;padding:18px}
+#drawer.open{display:flex}
+.sheet{width:min(520px,100%);max-height:88vh;overflow:auto;background:var(--deep);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:24px;letter-spacing:-.02em}
+.sheet small{color:var(--mute)}
+.row{display:flex;gap:12px;align-items:center;width:100%;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:left}
+.row img{width:84px;border-radius:9px;aspect-ratio:8/5;object-fit:cover}
+.row[aria-current=true]{border-color:var(--sun)}
+.row b{display:block}.row span{color:var(--mute);font-size:13px}
+.ghost{padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:600}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style></head>
 <body>
-  <!-- =====================================================================
-       1. MAIN PORTAL LOBBY
-       ===================================================================== -->
-  <div id="portal-view">
-    <header class="topbar">
-      <div class="brand">Grid<span>less</span> <span class="vr-pill">VR Only</span></div>
-      <div class="search-wrap">
-        <input id="search-input" type="search" placeholder="Search VR games..." autocomplete="off">
-      </div>
-    </header>
+<main id="lobby">
+  <header>
+    <div class="mark"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 10v14L17 32 3 24V10z" fill="#5ad1ff"/><path d="M17 2 31 10 17 17z" fill="#9be4ff"/><path d="M17 17 3 10 17 2z" fill="#3aa6d6"/><path d="M17 17v15L3 24V10z" fill="#2b7fb0"/></svg>Gridless</div>
+    <div class="spacer"></div>
+    <input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
+  </header>
+  <section class="hero" id="hero"></section>
+  <div class="bar" id="chips" role="group" aria-label="Filter games"></div>
+  <div id="grid"></div>
+  <p class="note">Open this page in the Meta Quest Browser, pick a game, then press Enter VR. Press the Games button (or Tab / M on a keyboard) any time to switch games.</p>
+</main>
 
-    <div class="container">
-      <section class="hero-box">
-        <div>
-          <h1>Gridless VR Hub</h1>
-          <p>
-            VR-only game hub. Launch any VR game right inside the portal, and press <strong>Tab</strong> / <strong>M</strong> or tap the <strong>Games</strong> button anytime to switch VR games.
-          </p>
-          <div class="vr-tip">
-            <strong>Meta Quest / WebXR Tip:</strong> Pick a VR game, then tap its in-game <em>Enter VR / MR</em> button. Open the <strong>Games</strong> menu anytime to switch titles or return to Gridless.
-          </div>
-        </div>
-      </section>
-
-      <div class="filter-row">
-        <button type="button" class="filter-btn active" data-category="all">All VR Games</button>
-        <button type="button" class="filter-btn" data-category="vr">Full VR</button>
-        <button type="button" class="filter-btn" data-category="mr">Mixed Reality (MR)</button>
-      </div>
-
-      <div class="games-grid" id="games-grid"><article class="game-card"><img class="game-thumb" loading="lazy" alt="Spray Paint MR &amp; VR" src="https://placehold.co/600x375/0f172a/38bdf8?text=SPRAY+PAINT+VR"><div class="game-body"><div class="game-tags"><span class="tag vr">VR Ready</span></div><div class="game-title">Spray Paint MR &amp; VR</div><p class="game-desc">Passthrough MR &amp; full VR spray paint studio with analog trigger, drips &amp; wrist menu.</p><div class="play-cta">Launch Game</div></div></article></div>
-    </div>
+<div id="stage">
+  <button id="fab" type="button">Games</button>
+  <iframe id="frame" title="Game" allow="xr-spatial-tracking; gamepad; autoplay; fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+</div>
+<div id="drawer" role="dialog" aria-modal="true" aria-labelledby="dh">
+  <div class="sheet">
+    <div><h2 id="dh">Switch game</h2><small>Playing: <b id="now">none</b></small></div>
+    <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="ghost" id="restart" type="button">Restart this game</button>
+    <button class="ghost" id="home" type="button">Back to lobby</button>
+    <button class="ghost" id="close" type="button">Close</button>
   </div>
+</div>
 
-  <!-- =====================================================================
-       2. FULLSCREEN GAME STAGE + FLOATING SWITCHER MENU
-       ===================================================================== -->
-  <div id="stage-view">
-    <button type="button" id="switcher-fab" title="Switch Games (Tab or M)">
-      <span class="dot"></span>
-      <span id="fab-label">Games Menu</span>
-    </button>
+<script>
+/* To add a game: add one object here. status 'live' launches url, 'soon' shows an in-development card. */
+const GAMES = [
+  { id:'echo-slash', title:'Echo Slash', url:'slash.html', genre:'rhythm', status:'live', pal:['#1a0d4a','#ff4fa3','#2fa8ff'], desc:'Cut glowing blocks to the beat with a pair of sabers on a synthwave track.' },
+  { id:'apex-drift', title:'Apex Drift', url:'drift.html', genre:'racing', status:'live', pal:['#0b2a4a','#ffb454','#5ad1ff'], desc:'Pilot a hover racer through a neon circuit and hold the line through every bend.' },
+  { id:'spray-paint', title:'Spray Paint', url:'paint.html', genre:'chill', status:'live', pal:['#143a3a','#ff7a59','#7affc9'], desc:'A walk-in paint studio for VR and passthrough with analog trigger spray and drips.' },
+  { id:'longbow', title:'Longbow', url:'longbow.html', genre:'sports', status:'live', pal:['#1d3b2a','#ffd166','#8ad7a0'], desc:'Draw, aim and loose arrows at moving targets across a mountain range.' },
+  { id:'range-7', title:'Range 7', url:'range.html', genre:'shooter', status:'live', pal:['#2b1b3d','#ff5d8f','#ffe28a'], desc:'Reaction-based target shooting with score chains and time trials.' },
+  { id:'strike-lane', title:'Strike Lane', url:'bowling.html', genre:'sports', status:'soon', pal:['#3a1630','#ff9f43','#5ad1ff'], desc:'Neon bowling with real throw physics. Release the ball and watch the pins fly.' },
+  { id:'quiet-garden', title:'Quiet Garden', url:'garden.html', genre:'chill', status:'soon', pal:['#16384a','#b5f08a','#ffd6e8'], desc:'A calm sandbox. Build floating islands, move stones and solve gentle puzzles.' },
+  { id:'lantern-hollow', title:'Lantern Hollow', url:'hollow.html', genre:'horror', status:'soon', pal:['#0c1020','#ff8a3d','#7d5cff'], desc:'Survive the night in a forest with one lantern and very little oil.' }
+];
+const GENRES = { all:'All', live:'Playable now', sports:'Sports', shooter:'Shooter', racing:'Racing', rhythm:'Rhythm', chill:'Puzzle & chill', horror:'Horror' };
+const $ = id => document.getElementById(id);
+let filter = 'all', query = '', current = null;
 
-    <iframe id="game-frame" allow="xr-spatial-tracking; gyroscope; accelerometer; gamepad; autoplay; fullscreen" allowfullscreen=""></iframe>
-  </div>
-
-  <div id="switcher-drawer" role="dialog" aria-modal="true" aria-labelledby="switcher-title">
-    <div class="switcher-card">
-      <div class="switcher-head">
-        <div>
-          <h2 id="switcher-title">Switch Game</h2>
-          <small>Playing: <strong id="current-game-name">—</strong> • Press Esc or Tab to close</small>
-        </div>
-        <div class="head-actions">
-          <button type="button" class="btn-ghost" id="btn-reload-game">Restart Game</button>
-          <button type="button" class="btn-lobby" id="btn-back-lobby">Portal Lobby</button>
-          <button type="button" class="btn-ghost" id="btn-close-switcher">Resume</button>
-        </div>
-      </div>
-
-      <div class="switcher-list" id="switcher-list"></div>
-    </div>
-  </div>
-
-  <script>
-    // =======================================================================
-    // HOW TO ADD MORE VR GAMES TO THIS PORTAL:
-    // Just add a new VR game object to the GAMES array below!
-    //
-    // Fields:
-    //   id:       unique short name (e.g. 'paint', 'arena-vr')
-    //   title:    display title shown on cards & in the switcher menu
-    //   url:      your VR HTML file in the repo (e.g. 'paint.html') OR VR URL
-    //   category: 'vr' or 'mr'
-    //   desc:     short 1-line description
-    //   thumb:    optional image URL (if empty, a clean SVG card artwork is used)
-    // =======================================================================
-    const GAMES = [
-      {
-        id: 'spray-paint-vr',
-        title: 'Spray Paint MR & VR',
-        url: 'paint.html',
-        category: 'vr',
-        desc: 'Passthrough MR & full VR spray paint studio with analog trigger, drips & wrist menu.',
-        thumb: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxmwPqspR7D-R4d3ka-VZjxIM4ixNmGBECR8Nab9OGXVVAwaUUmWOs0Rus&s=10'
-      },
-      {
-        id: 'beat-saber',
-        title: 'beat saber',
-        url: 'slash.html',
-        category: 'vr',
-        desc: 'Passthrough MR & full VR spray paint studio with analog trigger, drips & wrist menu.',
-        thumb: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxmwPqspR7D-R4d3ka-VZjxIM4ixNmGBECR8Nab9OGXVVAwaUUmWOs0Rus&s=10'
-      }
-    ];
-
-    // =======================================================================
-    // STATE & DOM REFERENCES
-    // =======================================================================
-    const portalView = document.getElementById('portal-view');
-    const stageView = document.getElementById('stage-view');
-    const gameFrame = document.getElementById('game-frame');
-    const gamesGrid = document.getElementById('games-grid');
-    const switcherDrawer = document.getElementById('switcher-drawer');
-    const switcherList = document.getElementById('switcher-list');
-    const searchInput = document.getElementById('search-input');
-
-    let activeCategory = 'all';
-    let searchQuery = '';
-    let currentGame = null;
-
-    function makeFallbackThumb(title) {
-      const safe = String(title || 'VR').replace(/[<&>]/g, '').slice(0, 14).toUpperCase();
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 375">
-        <defs>
-          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0ea5e9"/>
-            <stop offset="100%" stop-color="#9333ea"/>
-          </linearGradient>
-        </defs>
-        <rect width="600" height="375" fill="url(#bg)"/>
-        <rect x="24" y="24" width="552" height="327" rx="20" fill="rgba(7,9,15,0.55)"/>
-        <text x="300" y="198" font-family="system-ui,sans-serif" font-size="38" font-weight="900" fill="#ffffff" text-anchor="middle">${safe}</text>
-      </svg>`;
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+/* Generated low-poly cover art, so there are no external images. */
+function art(g) {
+  let s = 0; for (const c of g.id) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const [sky, hot, cool] = g.pal; let svg = '';
+  const layer = (base, amp, fill, shade) => {
+    const pts = []; for (let x = 0; x <= 800; x += 100) pts.push([x, base - rnd() * amp]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      svg += `<path d="M${x1} 500L${x1} ${y1}L${x2} ${y2}L${x2} 500z" fill="${fill}"/>`;
+      svg += `<path d="M${x1} ${y1}L${x2} ${y2}L${(x1 + x2) / 2} ${base + 40}z" fill="${shade}" opacity=".45"/>`;
     }
+  };
+  svg += `<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="${hot}"/></linearGradient></defs><rect width="800" height="500" fill="url(#a)"/>`;
+  svg += `<circle cx="${420 + rnd() * 160}" cy="190" r="86" fill="${hot}" opacity=".9"/>`;
+  layer(330, 120, '#241a52', '#4a3b9a'); layer(390, 90, '#171244', cool); layer(450, 60, '#0d0a2a', '#241a52');
+  for (let i = 0; i < 6; i++) { const x = 60 + rnd() * 680, y = 60 + rnd() * 120; svg += `<path d="M${x} ${y}l5 9-9 0z" fill="#fff" opacity=".7"/>`; }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">${svg}</svg>`);
+}
 
-    // =======================================================================
-    // PORTAL GRID RENDERING
-    // =======================================================================
-    function renderPortalCards() {
-      gamesGrid.innerHTML = '';
-      const q = searchQuery.trim().toLowerCase();
-
-      const filtered = GAMES.filter((g) => {
-        const matchesCat = activeCategory === 'all' || g.category === activeCategory;
-        const matchesText =
-          !q ||
-          g.title.toLowerCase().includes(q) ||
-          g.desc.toLowerCase().includes(q);
-        return matchesCat && matchesText;
-      });
-
-      if (filtered.length === 0) {
-        gamesGrid.innerHTML = '<p style="color:#94a3b8;grid-column:1/-1;">No matching games found.</p>';
-        return;
-      }
-
-      for (const game of filtered) {
-        const card = document.createElement('article');
-        card.className = 'game-card';
-
-        const img = document.createElement('img');
-        img.className = 'game-thumb';
-        img.loading = 'lazy';
-        img.alt = game.title;
-        img.src = game.thumb || makeFallbackThumb(game.title);
-        img.onerror = () => {
-          img.onerror = null;
-          img.src = makeFallbackThumb(game.title);
-        };
-
-        const body = document.createElement('div');
-        body.className = 'game-body';
-
-        const tags = document.createElement('div');
-        tags.className = 'game-tags';
-        const catTag = document.createElement('span');
-        catTag.className = 'tag vr';
-        catTag.textContent = game.category === 'mr' ? 'Mixed Reality' : 'VR Ready';
-        tags.appendChild(catTag);
-
-        const titleEl = document.createElement('div');
-        titleEl.className = 'game-title';
-        titleEl.textContent = game.title;
-
-        const descEl = document.createElement('p');
-        descEl.className = 'game-desc';
-        descEl.textContent = game.desc;
-
-        const cta = document.createElement('div');
-        cta.className = 'play-cta';
-        cta.textContent = 'Launch Game';
-
-        body.append(tags, titleEl, descEl, cta);
-        card.append(img, body);
-        card.addEventListener('click', () => launchGame(game));
-        gamesGrid.appendChild(card);
-      }
-    }
-
-    // =======================================================================
-    // GAME LAUNCH & IN-GAME SWITCHER MENU
-    // =======================================================================
-    function launchGame(game) {
-      if (!game || !game.url) return;
-      currentGame = game;
-      closeSwitcher();
-
-      document.getElementById('fab-label').textContent = 'Games';
-      document.getElementById('current-game-name').textContent = game.title;
-
-      stageView.classList.add('open');
-      portalView.style.display = 'none';
-      gameFrame.src = game.url;
-      renderSwitcherList();
-    }
-
-    function returnToLobby() {
-      closeSwitcher();
-      stageView.classList.remove('open');
-      portalView.style.display = 'flex';
-      gameFrame.src = 'about:blank';
-      currentGame = null;
-    }
-
-    function openSwitcher() {
-      if (!stageView.classList.contains('open')) return;
-      renderSwitcherList();
-      switcherDrawer.classList.add('open');
-    }
-
-    function closeSwitcher() {
-      switcherDrawer.classList.remove('open');
-    }
-
-    function renderSwitcherList() {
-      switcherList.innerHTML = '';
-      for (const game of GAMES) {
-        const isCurrent = currentGame && currentGame.id === game.id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'switch-item' + (isCurrent ? ' current' : '');
-
-        btn.innerHTML = `
-          ${isCurrent ? '<span class="s-badge">Currently Playing</span>' : ''}
-          <span class="s-name">${game.title}</span>
-          <span class="s-meta">${game.category === 'mr' ? 'Mixed Reality' : 'VR Ready'} • ${game.url}</span>
-        `;
-
-        btn.addEventListener('click', () => {
-          if (isCurrent) {
-            closeSwitcher();
-          } else {
-            launchGame(game);
-          }
-        });
-
-        switcherList.appendChild(btn);
-      }
-    }
-
-    // =======================================================================
-    // EVENT LISTENERS (SEARCH, FILTERS, SWITCHER CONTROLS & HOTKEYS)
-    // =======================================================================
-    searchInput.addEventListener('input', (e) => {
-      searchQuery = e.target.value;
-      renderPortalCards();
-    });
-
-    document.querySelectorAll('.filter-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeCategory = btn.dataset.category;
-        renderPortalCards();
-      });
-    });
-
-    document.getElementById('switcher-fab').addEventListener('click', () => {
-      if (switcherDrawer.classList.contains('open')) {
-        closeSwitcher();
-      } else {
-        openSwitcher();
-      }
-    });
-
-    document.getElementById('btn-close-switcher').addEventListener('click', closeSwitcher);
-    document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
-    document.getElementById('btn-reload-game').addEventListener('click', () => {
-      if (!currentGame) return;
-      const target = currentGame;
-      closeSwitcher();
-      gameFrame.src = 'about:blank';
-      requestAnimationFrame(() => {
-        gameFrame.src = target.url;
-      });
-    });
-
-    switcherDrawer.addEventListener('click', (e) => {
-      if (e.target === switcherDrawer) closeSwitcher();
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (!stageView.classList.contains('open')) return;
-      if (e.key === 'Tab' || e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        if (switcherDrawer.classList.contains('open')) closeSwitcher();
-        else openSwitcher();
-      } else if (e.key === 'Escape' && switcherDrawer.classList.contains('open')) {
-        closeSwitcher();
-      }
-    });
-
-    renderPortalCards();
-  </script>
-
+function render() {
+  const q = query.trim().toLowerCase();
+  const list = GAMES.filter(g => (filter === 'all' || (filter === 'live' ? g.status === 'live' : g.genre === filter)) && (!q || (g.title + g.desc + g.genre).toLowerCase().includes(q)));
+  $('grid').replaceChildren(...list.map(g => {
+    const live = g.status === 'live', el = document.createElement(live ? 'button' : 'div');
+    el.className = 'card ' + (live ? 'live' : 'soon'); if (live) el.type = 'button';
+    el.innerHTML = '<img alt="" loading="lazy"><div class="b"><span class="tag"></span><h3></h3><p></p></div>';
+    el.querySelector('img').src = art(g);
+    el.querySelector('.tag').textContent = live ? GENRES[g.genre] + ' · Ready' : GENRES[g.genre] + ' · In development';
+    el.querySelector('h3').textContent = g.title; el.querySelector('p').textContent = g.desc;
+    if (live) el.onclick = () => launch(g);
+    return el;
+  }));
+  if (!list.length) $('grid').innerHTML = '<p class="note">No games match that search.</p>';
+}
+function renderChips() {
+  $('chips').replaceChildren(...Object.entries(GENRES).map(([k, v]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = v;
+    b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; renderChips(); render(); }; return b;
+  }));
+}
+function renderHero() {
+  const g = GAMES[0]; $('hero').innerHTML = '<img alt=""><div class="shade"></div><div class="txt"><span class="tag">Featured</span><h1></h1><p></p><button class="btn" type="button">Play now</button></div>';
+  $('hero').querySelector('img').src = art(g); $('hero').querySelector('h1').textContent = g.title; $('hero').querySelector('p').textContent = g.desc;
+  $('hero').querySelector('.btn').onclick = () => launch(g);
+}
+function launch(g) {
+  current = g; closeDrawer(); $('lobby').style.display = 'none'; $('stage').classList.add('open');
+  $('frame').src = g.url; $('now').textContent = g.title; history.replaceState(null, '', '#' + g.id); drawerList();
+}
+function lobby() {
+  closeDrawer(); $('stage').classList.remove('open'); $('lobby').style.display = 'flex'; $('frame').src = 'about:blank'; current = null; history.replaceState(null, '', location.pathname);
+}
+function drawerList() {
+  $('list').replaceChildren(...GAMES.filter(g => g.status === 'live').map(g => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'row'; b.setAttribute('aria-current', !!current && current.id === g.id);
+    b.innerHTML = '<img alt=""><div><b></b><span></span></div>'; b.querySelector('img').src = art(g);
+    b.querySelector('b').textContent = g.title; b.querySelector('span').textContent = GENRES[g.genre];
+    b.onclick = () => launch(g); return b;
+  }));
+}
+function openDrawer() { if (!current) return; drawerList(); $('drawer').classList.add('open'); }
+function closeDrawer() { $('drawer').classList.remove('open'); }
+$('fab').onclick = openDrawer; $('close').onclick = closeDrawer; $('home').onclick = lobby;
+$('restart').onclick = () => { if (current) { $('frame').src = 'about:blank'; setTimeout(() => $('frame').src = current.url, 60); closeDrawer(); } };
+$('drawer').onclick = e => { if (e.target === $('drawer')) closeDrawer(); };
+$('q').oninput = e => { query = e.target.value; render(); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') closeDrawer();
+  else if (current && (e.key === 'Tab' || e.key.toLowerCase() === 'm')) { e.preventDefault(); $('drawer').classList.contains('open') ? closeDrawer() : openDrawer(); }
+});
+renderChips(); renderHero(); render();
+const hid = location.hash.slice(1), hg = GAMES.find(g => g.id === hid && g.status === 'live'); if (hg) launch(hg);
+</script>
 </body></html>

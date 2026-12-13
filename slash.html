@@ -1,8 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Echo Slash 3D VR — Gridless</title>
   <style>
     * {
@@ -178,7 +176,7 @@
   </style>
 </head>
 <body>
-  <div id="xr-container"></div>
+  <div id="xr-container"><canvas width="1227" height="868" style="display: block; width: 982px; height: 695px;"></canvas></div>
 
   <div class="hud-bar">
     <div>SCORE <span class="hud-score" id="hud-score">0</span></div>
@@ -198,33 +196,28 @@
         <label>Beat Saber Playlist (Tracks #2 – #189 Auto-Load)</label>
         <div class="row">
           <button type="button" class="btn btn-secondary" id="btn-prev-track">◀ Prev</button>
-          <select id="playlist-select"></select>
+          <select id="playlist-select"><option value="0">Beat Saber Playlist #2</option><option value="1">Beat Saber Playlist #3</option><option value="2">Beat Saber Playlist #4</option><option value="3">Beat Saber Playlist #5</option><option value="4">Beat Saber Playlist #6</option><option value="5">Beat Saber Playlist #7</option><option value="6">Beat Saber Playlist #8</option><option value="7">Beat Saber Playlist #9</option><option value="8">Beat Saber Playlist #10</option><option value="9">Beat Saber Playlist #11</option><option value="10">Beat Saber Playlist #12</option><option value="11">Beat Saber Playlist #13</option><option value="12">Beat Saber Playlist #14</option><option value="13">Beat Saber Playlist #15</option><option value="14">Beat Saber Playlist #16</option><option value="15">Beat Saber Playlist #17</option><option value="16">Beat Saber Playlist #18</option><option value="17">Beat Saber Playlist #19</option><option value="18">Beat Saber Playlist #20</option><option value="19">Beat Saber Playlist #21</option><option value="20">Beat Saber Playlist #22</option><option value="21">Beat Saber Playlist #23</option><option value="22">Beat Saber Playlist #24</option><option value="23">Beat Saber Playlist #25</option><option value="24">Beat Saber Playlist #26</option><option value="25">Beat Saber Playlist #27</option><option value="26">Beat Saber Playlist #28</option><option value="27">Beat Saber Playlist #29</option><option value="28">Beat Saber Playlist #30</option><option value="29">Beat Saber Playlist #31</option><option value="30">Beat Saber Playlist #32</option><option value="31">Beat Saber Playlist #33</option><option value="32">Beat Saber Playlist #34</option><option value="33">Beat Saber Playlist #35</option><option value="34">Beat Saber Playlist #36</option><option value="35">Beat Saber Playlist #37</option><option value="36">Beat Saber Playlist #38</option><option value="37">Beat Saber Playlist #39</option><option value="38">Beat Saber Playlist #40</option><option value="39">Beat Saber Playlist #41</option><option value="40">Beat Saber Playlist #42</option><option value="41">Beat Saber Playlist #43</option><option value="42">Beat Saber Playlist #44</option><option value="43">Beat Saber Playlist #45</option><option value="44">Beat Saber Playlist #46</option><option value="45">Beat Saber Playlist #47</option><option value="46">Beat Saber Playlist #48</option><option value="47">Beat Saber Playlist #49</option><option value="48">Beat Saber Playlist #50</option><option value="49">Beat Saber Playlist #51</option><option value="50">Beat Saber Playlist #52 (I-QfPUz1es8)</option><option value="51">Beat Saber Playlist #53</option><option value="52">Beat Saber Playlist #54</option><option value="53">Beat Saber Playlist #55</option><option value="54">Beat Saber Playlist #56</option><option value="55">Beat Saber Playlist #57</option><option value="56">Beat Saber Playlist #58</option><option value="57">Beat Saber Playlist #59</option><option value="58">Beat Saber Playlist #60</option><option value="59">Beat Saber Playlist #61</option><option value="60">Beat Saber Playlist #62</option><option value="61">Beat Saber Playlist #63</option><option value="62">Beat Saber Playlist #64</option><option value="63">Beat Saber Playlist #65</option><option value="64">Beat Saber Playlist #66</option><option value="65">Beat Saber Playlist #67</option><option value="66">Beat Saber Playlist #68</option><option value="67">Beat Saber Playlist #69</option><option value="68">Beat Saber Playlist #70</option><option value="69">Beat Saber Playlist #71</option><option value="70">Beat Saber Playlist #72</option><option value="71">Beat Saber Playlist #73</option><option value="72">Beat Saber Playlist #74</option><option value="73">Beat Saber Playlist #75</option><option value="74">Beat Saber Playlist #76</option><option value="75">Beat Saber Playlist #77</option><option value="76">Beat Saber Playlist #78</option><option value="77">Beat Saber Playlist #79</option><option value="78">Beat Saber Playlist #80</option><option value="79">Beat Saber Playlist #81</option><option value="80">Beat Saber Playlist #82</option><option value="81">Beat Saber Playlist #83</option><option value="82">Beat Saber Playlist #84</option><option value="83">Beat Saber Playlist #85</option><option value="84">Beat Saber Playlist #86</option><option value="85">Beat Saber Playlist #87</option><option value="86">Beat Saber Playlist #88</option><option value="87">Beat Saber Playlist #89</option><option value="88">Beat Saber Playlist #90</option><option value="89">Beat Saber Playlist #91</option><option value="90">Beat Saber Playlist #92</option><option value="91">Beat Saber Playlist #93</option><option value="92">Beat Saber Playlist #94</option><option value="93">Beat Saber Playlist #95</option><option value="94">Beat Saber Playlist #96</option><option value="95">Beat Saber Playlist #97</option><option value="96">Beat Saber Playlist #98</option><option value="97">Beat Saber Playlist #99</option><option value="98">Beat Saber Playlist #100</option><option value="99">Beat Saber Playlist #101</option><option value="100">Beat Saber Playlist #102</option><option value="101">Beat Saber Playlist #103</option><option value="102">Beat Saber Playlist #104</option><option value="103">Beat Saber Playlist #105</option><option value="104">Beat Saber Playlist #106</option><option value="105">Beat Saber Playlist #107</option><option value="106">Beat Saber Playlist #108</option><option value="107">Beat Saber Playlist #109</option><option value="108">Beat Saber Playlist #110</option><option value="109">Beat Saber Playlist #111</option><option value="110">Beat Saber Playlist #112</option><option value="111">Beat Saber Playlist #113</option><option value="112">Beat Saber Playlist #114</option><option value="113">Beat Saber Playlist #115</option><option value="114">Beat Saber Playlist #116</option><option value="115">Beat Saber Playlist #117</option><option value="116">Beat Saber Playlist #118</option><option value="117">Beat Saber Playlist #119</option><option value="118">Beat Saber Playlist #120</option><option value="119">Beat Saber Playlist #121</option><option value="120">Beat Saber Playlist #122</option><option value="121">Beat Saber Playlist #123</option><option value="122">Beat Saber Playlist #124</option><option value="123">Beat Saber Playlist #125</option><option value="124">Beat Saber Playlist #126</option><option value="125">Beat Saber Playlist #127</option><option value="126">Beat Saber Playlist #128</option><option value="127">Beat Saber Playlist #129</option><option value="128">Beat Saber Playlist #130</option><option value="129">Beat Saber Playlist #131</option><option value="130">Beat Saber Playlist #132</option><option value="131">Beat Saber Playlist #133</option><option value="132">Beat Saber Playlist #134</option><option value="133">Beat Saber Playlist #135</option><option value="134">Beat Saber Playlist #136</option><option value="135">Beat Saber Playlist #137</option><option value="136">Beat Saber Playlist #138</option><option value="137">Beat Saber Playlist #139</option><option value="138">Beat Saber Playlist #140</option><option value="139">Beat Saber Playlist #141</option><option value="140">Beat Saber Playlist #142</option><option value="141">Beat Saber Playlist #143</option><option value="142">Beat Saber Playlist #144</option><option value="143">Beat Saber Playlist #145</option><option value="144">Beat Saber Playlist #146</option><option value="145">Beat Saber Playlist #147</option><option value="146">Beat Saber Playlist #148</option><option value="147">Beat Saber Playlist #149</option><option value="148">Beat Saber Playlist #150</option><option value="149">Beat Saber Playlist #151</option><option value="150">Beat Saber Playlist #152</option><option value="151">Beat Saber Playlist #153</option><option value="152">Beat Saber Playlist #154</option><option value="153">Beat Saber Playlist #155</option><option value="154">Beat Saber Playlist #156</option><option value="155">Beat Saber Playlist #157</option><option value="156">Beat Saber Playlist #158</option><option value="157">Beat Saber Playlist #159</option><option value="158">Beat Saber Playlist #160</option><option value="159">Beat Saber Playlist #161</option><option value="160">Beat Saber Playlist #162</option><option value="161">Beat Saber Playlist #163</option><option value="162">Beat Saber Playlist #164</option><option value="163">Beat Saber Playlist #165</option><option value="164">Beat Saber Playlist #166</option><option value="165">Beat Saber Playlist #167</option><option value="166">Beat Saber Playlist #168</option><option value="167">Beat Saber Playlist #169</option><option value="168">Beat Saber Playlist #170</option><option value="169">Beat Saber Playlist #171</option><option value="170">Beat Saber Playlist #172</option><option value="171">Beat Saber Playlist #173</option><option value="172">Beat Saber Playlist #174</option><option value="173">Beat Saber Playlist #175</option><option value="174">Beat Saber Playlist #176</option><option value="175">Beat Saber Playlist #177 (E6zblNbGXA4)</option><option value="176">Beat Saber Playlist #178</option><option value="177">Beat Saber Playlist #179</option><option value="178">Beat Saber Playlist #180</option><option value="179">Beat Saber Playlist #181</option><option value="180">Beat Saber Playlist #182</option><option value="181">Beat Saber Playlist #183</option><option value="182">Beat Saber Playlist #184 (ZhIsAZO5gl0)</option><option value="183">Beat Saber Playlist #185</option><option value="184">Beat Saber Playlist #186</option><option value="185">Beat Saber Playlist #187</option><option value="186">Beat Saber Playlist #188</option><option value="187">Beat Saber Playlist #189</option></select>
           <button type="button" class="btn btn-secondary" id="btn-next-track">Next ▶</button>
         </div>
 
         <div id="yt-player-shell">
-          <iframe
-            id="yt-player-frame"
-            allow="autoplay; encrypted-media"
-            referrerpolicy="strict-origin-when-cross-origin"
-            title="Beat Saber Playlist Audio"
-          ></iframe>
+          <iframe id="yt-player-frame" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Beat Saber Playlist Audio" src="https://www.youtube.com/embed/videoseries?list=PLIh55NY31wCGuDwnysLXszkMT5ntXIKKD&amp;index=1&amp;autoplay=1&amp;rel=0"></iframe>
         </div>
 
         <div class="row">
           <select id="bpm-select" title="Block beat speed">
             <option value="115">115 BPM</option>
-            <option value="128" selected>128 BPM</option>
+            <option value="128" selected="">128 BPM</option>
             <option value="142">142 BPM</option>
             <option value="160">160 BPM</option>
           </select>
           <select id="speed-select" title="Block approach speed">
             <option value="0.85">Slow</option>
-            <option value="1.0" selected>Normal</option>
+            <option value="1.0" selected="">Normal</option>
             <option value="1.3">Fast</option>
           </select>
         </div>
-        <div class="status" id="status-text">Ready: Playlist Index #2 auto-loaded.</div>
+        <div class="status" id="status-text">Auto-loaded Beat Saber Playlist #2 (134 BPM).</div>
       </div>
 
       <div class="row">
@@ -241,22 +234,36 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // =====================================================================
-    // 1. YOUTUBE BEAT SABER PLAYLIST (INDEX 2 TO 189 AUTO-LOADER)
+    // 1. YOUTUBE BEAT SABER PLAYLIST (REAL PLAYLIST VIDEOSERIES #2 TO #189)
     // =====================================================================
     const YT_LIST_ID = 'PLIh55NY31wCGuDwnysLXszkMT5ntXIKKD';
-    const YT_SEED_VIDEO = 'I-QfPUz1es8';
     const INDEX_MIN = 2;
     const INDEX_MAX = 189;
 
+    // Known specific entries in the playlist (each entry in YouTube playlists has its own v= ID)
+    const KNOWN_ENTRIES = {
+      52: 'I-QfPUz1es8',
+      177: 'E6zblNbGXA4',
+      184: 'ZhIsAZO5gl0'
+    };
+
     const BEAT_SABER_PLAYLIST = [];
     for (let idx = INDEX_MIN; idx <= INDEX_MAX; idx++) {
-      // Vary default BPM slightly across tracks for natural pacing
       const bpmChoices = [124, 128, 134, 140, 148];
+      const videoId = KNOWN_ENTRIES[idx] || '';
+      const watchUrl = videoId
+        ? `https://www.youtube.com/watch?v=${videoId}&list=${YT_LIST_ID}&index=${idx}`
+        : `https://www.youtube.com/playlist?list=${YT_LIST_ID}&index=${idx}`;
+      // Use YouTube's native playlist embed (videoseries) at 0-based index so YouTube loads each track's real video ID
+      const embedUrl = `https://www.youtube.com/embed/videoseries?list=${YT_LIST_ID}&index=${idx - 1}&autoplay=1&rel=0`;
+
       BEAT_SABER_PLAYLIST.push({
         index: idx,
-        title: `Beat Saber Playlist — Track #${idx}`,
-        watchUrl: `https://www.youtube.com/watch?v=${YT_SEED_VIDEO}&list=${YT_LIST_ID}&index=${idx}`,
-        embedUrl: `https://www.youtube.com/embed/${YT_SEED_VIDEO}?list=${YT_LIST_ID}&index=${idx}&autoplay=1&rel=0`,
+        title: videoId
+          ? `Beat Saber Playlist #${idx} (${videoId})`
+          : `Beat Saber Playlist #${idx}`,
+        watchUrl,
+        embedUrl,
         bpm: bpmChoices[idx % bpmChoices.length]
       });
     }
@@ -278,30 +285,37 @@
     const DIR_LABELS = ['↑', '↓', '←', '→', '•'];
 
     // =====================================================================
-    // 2. THREE.JS + WEBXR SCENE SETUP
+    // 2. DOM REFERENCES & THREE.JS SCENE / ARENA SETUP
     // =====================================================================
     const container = document.getElementById('xr-container');
     const overlayMenu = document.getElementById('overlay-menu');
-    const statusText = document.getElementById('status-text');
     const playlistSelect = document.getElementById('playlist-select');
     const ytPlayerFrame = document.getElementById('yt-player-frame');
     const bpmSelect = document.getElementById('bpm-select');
     const speedSelect = document.getElementById('speed-select');
-
+    const statusText = document.getElementById('status-text');
     const hudScore = document.getElementById('hud-score');
     const hudCombo = document.getElementById('hud-combo');
     const hudHp = document.getElementById('hud-hp');
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060710);
-    scene.fog = new THREE.FogExp2(0x060710, 0.032);
+    const COLOR_RED = 0xef4444;
+    const COLOR_BLUE = 0x3b82f6;
+    const COLS = [-0.75, -0.25, 0.25, 0.75];
+    const ROWS = [0.85, 1.35, 1.85];
+    const SPAWN_Z = -26;
+    const HIT_Z = 0.0;
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(0, 1.65, 2.2);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050711);
+    scene.fog = new THREE.FogExp2(0x050711, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 90);
+    camera.position.set(0, 1.55, 1.45);
+    camera.lookAt(0, 1.35, -8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.xr.enabled = true;
     container.appendChild(renderer.domElement);
 
@@ -312,307 +326,211 @@
     });
 
     // Lighting
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 1.1);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.05));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
     dirLight.position.set(2, 6, 4);
     scene.add(dirLight);
 
-    // 3D Arena Floor & Track Rails (4 columns x 3 rows grid)
-    const COLS = [-1.05, -0.35, 0.35, 1.05];
-    const ROWS = [0.85, 1.45, 2.05];
-    const SPAWN_Z = -26;
-    const HIT_Z = 0.0;
+    // Neon VR Runway & Lane Guides
+    const runway = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 34),
+      new THREE.MeshStandardMaterial({ color: 0x090e1c, roughness: 0.35, metalness: 0.65 })
+    );
+    runway.rotation.x = -Math.PI / 2;
+    runway.position.set(0, 0, -14);
+    scene.add(runway);
 
-    const floorGeo = new THREE.PlaneGeometry(5.2, 34);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x0b0f1d,
-      roughness: 0.6,
-      metalness: 0.25
-    });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, 0, -13);
-    scene.add(floorMesh);
-
-    const gridHelper = new THREE.GridHelper(32, 24, 0x3b82f6, 0x1e293b);
-    gridHelper.position.set(0, 0.01, -14);
+    const gridHelper = new THREE.GridHelper(32, 32, 0x3b82f6, 0x1e293b);
+    gridHelper.position.set(0, 0.005, -14);
     scene.add(gridHelper);
 
-    // Hit plane guide ring/lines
-    const laneMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 });
-    for (const cx of COLS) {
-      const pts = [new THREE.Vector3(cx, 0.03, 1.5), new THREE.Vector3(cx, 0.03, SPAWN_Z)];
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), laneMat));
-    }
+    const hitLine = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.02, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    hitLine.position.set(0, 0.015, HIT_Z);
+    scene.add(hitLine);
 
     // =====================================================================
-    // 3. DUAL 3D SABERS + VR CONTROLLERS + HAPTIC VIBRATION
+    // 3. DUAL ENERGY SABERS, WEBXR CONTROLLERS & HAPTIC VIBRATION
     // =====================================================================
-    const COLOR_RED = 0xef4444;
-    const COLOR_BLUE = 0x3b82f6;
-
-    function createSaberMesh(colorHex) {
+    function buildSaber(colorHex) {
       const group = new THREE.Group();
-
-      // Hilt
-      const hiltGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.22, 12);
-      const hiltMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
-      const hilt = new THREE.Mesh(hiltGeo, hiltMat);
+      const hilt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.028, 0.22, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25 })
+      );
       hilt.rotation.x = Math.PI / 2;
-      hilt.position.z = -0.06;
       group.add(hilt);
 
-      // Glowing Blade
-      const bladeGeo = new THREE.CylinderGeometry(0.014, 0.014, 1.05, 12);
-      const bladeMat = new THREE.MeshBasicMaterial({ color: colorHex });
-      const blade = new THREE.Mesh(bladeGeo, bladeMat);
-      blade.rotation.x = Math.PI / 2;
-      blade.position.z = -0.66;
-      group.add(blade);
+      const core = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.016, 0.92, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      core.rotation.x = Math.PI / 2;
+      core.position.z = -0.54;
+      group.add(core);
 
-      // Outer aura
-      const glowGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.06, 12);
-      const glowMat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.28
-      });
-      const glow = new THREE.Mesh(glowGeo, glowMat);
+      const glow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.034, 0.94, 16),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.55 })
+      );
       glow.rotation.x = Math.PI / 2;
-      glow.position.z = -0.66;
+      glow.position.z = -0.54;
       group.add(glow);
 
+      scene.add(group);
       return group;
     }
 
-    // Left saber (Red) & Right saber (Blue)
-    const leftSaber = createSaberMesh(COLOR_RED);
-    const rightSaber = createSaberMesh(COLOR_BLUE);
-    scene.add(leftSaber);
-    scene.add(rightSaber);
+    const leftSaber = buildSaber(COLOR_RED);
+    const rightSaber = buildSaber(COLOR_BLUE);
 
-    const controller0 = renderer.xr.getController(0);
-    const controller1 = renderer.xr.getController(1);
-    scene.add(controller0);
-    scene.add(controller1);
-
-    // Track controller input sources for handedness & vibration pulses
-    const xrControllers = [
-      { ctrl: controller0, handedness: null, gamepad: null, prevPos: new THREE.Vector3(), vel: new THREE.Vector3() },
-      { ctrl: controller1, handedness: null, gamepad: null, prevPos: new THREE.Vector3(), vel: new THREE.Vector3() }
-    ];
-
-    function bindControllerEvents(entry) {
-      entry.ctrl.addEventListener('connected', (event) => {
-        const src = event.data || {};
-        entry.handedness = src.handedness || null;
-        entry.gamepad = src.gamepad || null;
-        entry.ctrl.getWorldPosition(entry.prevPos);
+    const xrControllers = [];
+    for (let i = 0; i < 2; i++) {
+      const ctrl = renderer.xr.getController(i);
+      scene.add(ctrl);
+      const entry = {
+        ctrl,
+        handedness: i === 0 ? 'left' : 'right',
+        inputSource: null,
+        prevPos: new THREE.Vector3(),
+        vel: new THREE.Vector3()
+      };
+      ctrl.addEventListener('connected', (e) => {
+        if (e.data && e.data.handedness) {
+          entry.handedness = e.data.handedness;
+          entry.inputSource = e.data;
+        }
       });
-      entry.ctrl.addEventListener('disconnected', () => {
-        entry.handedness = null;
-        entry.gamepad = null;
+      ctrl.addEventListener('disconnected', () => {
+        entry.inputSource = null;
       });
+      ctrl.addEventListener('selectstart', () => {
+        handleVRMenuTrigger(ctrl);
+      });
+      xrControllers.push(entry);
     }
-    bindControllerEvents(xrControllers[0]);
-    bindControllerEvents(xrControllers[1]);
 
-    function triggerVibration(handedness, intensity = 0.75, durationMs = 75) {
+    function triggerVibration(handedness, intensity = 0.8, durationMs = 75) {
       for (const item of xrControllers) {
-        if (handedness && item.handedness && item.handedness !== handedness) continue;
-        const gp = item.gamepad || (item.ctrl.userData && item.ctrl.userData.gamepad);
+        if (handedness && item.handedness !== handedness) continue;
+        const gp = item.inputSource && item.inputSource.gamepad;
         if (!gp) continue;
-        try {
-          if (gp.hapticActuators && gp.hapticActuators.length > 0 && typeof gp.hapticActuators[0].pulse === 'function') {
-            gp.hapticActuators[0].pulse(intensity, durationMs);
-          } else if (gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
-            gp.vibrationActuator.playEffect('dual-rumble', {
-              duration: durationMs,
-              strongMagnitude: intensity,
-              weakMagnitude: intensity * 0.7
-            });
-          }
-        } catch (_) {
-          // Ignore if device does not support haptics
+        if (gp.hapticActuators && gp.hapticActuators[0] && gp.hapticActuators[0].pulse) {
+          gp.hapticActuators[0].pulse(intensity, durationMs).catch(() => {});
+        } else if (gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+          gp.vibrationActuator.playEffect('dual-rumble', {
+            startDelay: 0,
+            duration: durationMs,
+            weakMagnitude: intensity * 0.7,
+            strongMagnitude: intensity
+          }).catch(() => {});
         }
       }
     }
 
     // =====================================================================
-    // 4. FLOATING 3D VR MENU IN WORLD SPACE
+    // 4. FLOATING 3D VR MENU (TRACK SWITCHER #2–#189 INSIDE HEADSET)
     // =====================================================================
     const floatingMenuGroup = new THREE.Group();
-    floatingMenuGroup.position.set(0, 1.62, -1.65);
+    floatingMenuGroup.position.set(0, 1.48, -1.75);
     floatingMenuGroup.visible = false;
     scene.add(floatingMenuGroup);
 
-    function createTextTexture(title, subtitle, accentColor = '#38bdf8') {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 160;
-      const g = c.getContext('2d');
-      g.fillStyle = '#0c1222';
-      g.fillRect(0, 0, c.width, c.height);
-      g.strokeStyle = accentColor;
-      g.lineWidth = 6;
-      g.strokeRect(4, 4, c.width - 8, c.height - 8);
+    const bannerCanvas = document.createElement('canvas');
+    bannerCanvas.width = 768;
+    bannerCanvas.height = 192;
+    const bannerCtx = bannerCanvas.getContext('2d');
+    const bannerTex = new THREE.CanvasTexture(bannerCanvas);
 
-      g.fillStyle = '#ffffff';
-      g.font = 'bold 34px sans-serif';
-      g.textAlign = 'center';
-      g.fillText(title, c.width / 2, 66);
-
-      g.fillStyle = '#94a3b8';
-      g.font = '600 22px sans-serif';
-      g.fillText(subtitle, c.width / 2, 114);
-
-      return new THREE.CanvasTexture(c);
-    }
-
-    const floatingButtons = [];
-    let trackBannerMesh = null;
+    const bannerMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 0.36),
+      new THREE.MeshBasicMaterial({ map: bannerTex })
+    );
+    bannerMesh.position.set(0, 0.28, 0);
+    floatingMenuGroup.add(bannerMesh);
 
     function updateFloatingTrackBanner(track) {
-      if (!trackBannerMesh || !track) return;
-      if (trackBannerMesh.material.map) trackBannerMesh.material.map.dispose();
-      trackBannerMesh.material.map = createTextTexture(
-        `TRACK #${track.index} OF ${INDEX_MAX}`,
-        `Playlist Index ${track.index} • ${track.bpm} BPM`,
-        '#a855f7'
-      );
-      trackBannerMesh.material.needsUpdate = true;
+      bannerCtx.fillStyle = '#0f172a';
+      bannerCtx.fillRect(0, 0, 768, 192);
+      bannerCtx.strokeStyle = '#38bdf8';
+      bannerCtx.lineWidth = 8;
+      bannerCtx.strokeRect(4, 4, 760, 184);
+
+      bannerCtx.fillStyle = '#38bdf8';
+      bannerCtx.font = 'bold 26px sans-serif';
+      bannerCtx.textAlign = 'center';
+      bannerCtx.fillText('GRIDLESS • ECHO SLASH VR PLAYLIST', 384, 58);
+
+      bannerCtx.fillStyle = '#ffffff';
+      bannerCtx.font = '900 34px sans-serif';
+      bannerCtx.fillText(track ? track.title : 'Playlist #2', 384, 114);
+
+      bannerCtx.fillStyle = '#94a3b8';
+      bannerCtx.font = 'bold 24px sans-serif';
+      bannerCtx.fillText(`Tempo: ${track ? track.bpm : 128} BPM • Point & Pull Trigger`, 384, 158);
+      bannerTex.needsUpdate = true;
     }
 
-    function addFloatingButton(label, subLabel, x, y, accent, onClick) {
-      const tex = createTextTexture(label, subLabel, accent);
+    const vrMenuButtons = [];
+    function makeVRButton(label, x, y, colorHex, action) {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = colorHex;
+      g.fillRect(0, 0, 320, 128);
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 6;
+      g.strokeRect(4, 4, 312, 120);
+      g.fillStyle = '#ffffff';
+      g.font = '900 34px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(label, 160, 64);
+
       const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.76, 0.24),
-        new THREE.MeshBasicMaterial({ map: tex })
+        new THREE.PlaneGeometry(0.42, 0.17),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
       );
-      mesh.position.set(x, y, 0.02);
-      mesh.userData.onClick = onClick;
+      mesh.position.set(x, y, 0.01);
+      mesh.userData.action = action;
       floatingMenuGroup.add(mesh);
-      floatingButtons.push(mesh);
-      return mesh;
+      vrMenuButtons.push(mesh);
     }
 
-    // Floating 3D backboard
-    const menuBack = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.78, 1.18),
-      new THREE.MeshBasicMaterial({ color: 0x070b16, transparent: true, opacity: 0.92 })
-    );
-    floatingMenuGroup.add(menuBack);
-
-    // Floating 3D current track display banner
-    trackBannerMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.56, 0.26),
-      new THREE.MeshBasicMaterial({
-        map: createTextTexture('TRACK #2 OF 189', 'Playlist Index 2 • 134 BPM', '#a855f7')
-      })
-    );
-    trackBannerMesh.position.set(0, 0.36, 0.02);
-    floatingMenuGroup.add(trackBannerMesh);
-
-    addFloatingButton('PLAY / RESUME', 'Start slashing blocks', -0.42, 0.04, '#22c55e', () => {
-      startSession(false);
+    makeVRButton('◀ PREV', -0.48, -0.02, '#1e293b', () => stepPlaylist(-1));
+    makeVRButton('PLAY / RESET', 0, -0.02, '#2563eb', () => {
       setFloatingMenuVisible(false);
-    });
-
-    addFloatingButton('NEXT SONG (#+1)', 'Auto-load next playlist track', 0.42, 0.04, '#3b82f6', () => {
-      stepPlaylist(1);
-      triggerVibration(null, 0.45, 45);
-    });
-
-    addFloatingButton('PREV SONG (#-1)', 'Previous playlist track', -0.42, -0.28, '#f59e0b', () => {
-      stepPlaylist(-1);
-      triggerVibration(null, 0.45, 45);
-    });
-
-    addFloatingButton('RESTART TRACK', 'Reset score & combo', 0.42, -0.28, '#ef4444', () => {
       startSession(true);
-      setFloatingMenuVisible(false);
     });
+    makeVRButton('NEXT ▶', 0.48, -0.02, '#1e293b', () => stepPlaylist(1));
 
     function setFloatingMenuVisible(vis) {
       floatingMenuGroup.visible = vis;
-      if (vis) {
-        const forward = new THREE.Vector3(0, 0, -1.65).applyQuaternion(camera.quaternion);
-        floatingMenuGroup.position.copy(camera.position).add(forward);
-        floatingMenuGroup.position.y = Math.max(1.1, camera.position.y - 0.05);
-        floatingMenuGroup.lookAt(camera.position);
-      }
     }
 
-    // Raycast VR controller triggers against floating 3D menu buttons
     const raycaster = new THREE.Raycaster();
     const tempMatrix = new THREE.Matrix4();
 
-    function handleControllerSelect(ctrl) {
+    function handleVRMenuTrigger(ctrl) {
       if (!floatingMenuGroup.visible) return;
       tempMatrix.identity().extractRotation(ctrl.matrixWorld);
       raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
-      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix).normalize();
+      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
 
-      const hits = raycaster.intersectObjects(floatingButtons, false);
-      if (hits.length > 0 && typeof hits[0].object.userData.onClick === 'function') {
-        hits[0].object.userData.onClick();
+      const hits = raycaster.intersectObjects(vrMenuButtons, false);
+      if (hits.length > 0 && hits[0].object.userData.action) {
+        hits[0].object.userData.action();
+        triggerVibration(null, 0.5, 45);
       }
     }
-    controller0.addEventListener('selectstart', () => handleControllerSelect(controller0));
-    controller1.addEventListener('selectstart', () => handleControllerSelect(controller1));
 
     // =====================================================================
-    // 5. YOUTUBE PLAYLIST AUTO-LOADER & WEB AUDIO SLASH SYNTH
+    // 5. YOUTUBE PLAYLIST AUTO-LOADER (NO SYNTH SOUNDS)
     // =====================================================================
-    let audioCtx = null;
     let currentArrayIdx = 0;
-
-    function ensureAudio() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      return audioCtx;
-    }
-
-    function playHitSound(isRight) {
-      const ctxA = ensureAudio();
-      if (!ctxA) return;
-      try {
-        const now = ctxA.currentTime;
-        const osc = ctxA.createOscillator();
-        const gain = ctxA.createGain();
-        osc.type = isRight ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(isRight ? 660 : 480, now);
-        osc.frequency.exponentialRampToValueAtTime(isRight ? 1180 : 880, now + 0.08);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(gain);
-        gain.connect(ctxA.destination);
-        osc.start(now);
-        osc.stop(now + 0.095);
-      } catch (_) {}
-    }
-
-    function playMissSound() {
-      const ctxA = ensureAudio();
-      if (!ctxA) return;
-      try {
-        const now = ctxA.currentTime;
-        const osc = ctxA.createOscillator();
-        const gain = ctxA.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.16);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-        osc.connect(gain);
-        gain.connect(ctxA.destination);
-        osc.start(now);
-        osc.stop(now + 0.18);
-      } catch (_) {}
-    }
 
     function loadPlaylistArrayIndex(arrIdx) {
       const total = BEAT_SABER_PLAYLIST.length;
@@ -783,7 +701,6 @@
       score += 100 * mult;
       refreshHud();
       spawnHitSparks(cube.mesh.position, cube.isRight ? COLOR_BLUE : COLOR_RED);
-      playHitSound(cube.isRight);
       triggerVibration(cube.isRight ? 'right' : 'left', 0.85, 70);
     }
 
@@ -791,7 +708,6 @@
       combo = 0;
       hp = Math.max(0, hp - 10);
       refreshHud();
-      playMissSound();
       if (isRightSaber !== undefined) {
         triggerVibration(isRightSaber ? 'right' : 'left', 0.45, 90);
       }
@@ -827,7 +743,6 @@
     }
 
     async function startSession(resetStats = true) {
-      ensureAudio();
       if (resetStats) {
         score = 0;
         combo = 0;
@@ -918,7 +833,6 @@
     });
 
     document.getElementById('btn-enter-vr').addEventListener('click', async () => {
-      ensureAudio();
       if (!navigator.xr) {
         statusText.textContent = 'WebXR not detected — open this page in your VR headset browser.';
         return;
@@ -1055,5 +969,5 @@
       renderer.render(scene, camera);
     });
   </script>
-</body>
-</html>
+
+</body></html>

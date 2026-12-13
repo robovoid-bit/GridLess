@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Apex Drift VR — Gridless</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070a12;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #xr-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Telemetry HUD (2D screen overlay) */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(10, 15, 28, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill span { color: #38bdf8; }
+    .hud-drift span { color: #f59e0b; }
+    .hud-angle span { color: #f43f5e; }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-vr {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+
+    /* Launch / Help Overlay */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 25%, rgba(14, 165, 233, 0.2), rgba(7, 10, 18, 0.94) 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #start-overlay.hidden { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #0d1324;
+      border: 1px solid #263552;
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+
+    .card h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .card h1 span { color: #38bdf8; }
+
+    .card p {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #080c17;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .spec-grid strong { color: #38bdf8; display: block; margin-bottom: 2px; }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #7dd3fc;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="xr-container"></div>
+
+  <div class="hud-top">
+    <div class="hud-pill">GEAR <span id="hud-gear">1</span></div>
+    <div class="hud-pill">KM/H <span id="hud-speed">0</span></div>
+    <div class="hud-angle">ANGLE <span id="hud-angle">0°</span></div>
+    <div class="hud-drift">DRIFT <span id="hud-score">0</span></div>
+    <button type="button" class="btn btn-secondary" id="btn-side-toggle">RHD (NZ/JDM)</button>
+    <button type="button" class="btn btn-secondary" id="btn-reset-car">Reset Car (R)</button>
+    <button type="button" class="btn btn-secondary" id="btn-help">Controls</button>
+  </div>
+
+  <div id="start-overlay">
+    <div class="card">
+      <div>
+        <h1>Apex <span>Drift VR</span></h1>
+        <p>First-person cockpit drift simulator built for WebXR VR &amp; desktop. Defaults to <strong>Right-Hand Drive (NZ / JDM)</strong> on left-hand NZ road markings, with real slip-angle tire physics, weight transfer, sequential shifting, and hydraulic handbrake.</p>
+      </div>
+
+      <div class="spec-grid">
+        <div>
+          <strong>VR Cockpit Controls (RHD / LHD)</strong>
+          • Grab &amp; turn the <b>3D Steering Wheel</b> (or Left Thumbstick)<br>
+          • Grab &amp; pull the <b>Handbrake Lever</b> on console (or Left Grip)<br>
+          • Grab &amp; push/pull <b>Sequential Shifter</b> (or A/B buttons)<br>
+          • Right Trigger = Throttle • Left Trigger = Foot Brake
+        </div>
+        <div>
+          <strong>Desktop Test Controls</strong>
+          • <b>A / D</b> or <b>← / →</b> = Steer (with counter-steer assist)<br>
+          • <b>W / ↑</b> = Throttle • <b>S / ↓</b> = Foot Brake<br>
+          • <b>Space</b> = Hydraulic Handbrake<br>
+          • <b>E / Q</b> = Shift Up / Down • <b>C</b> = Clutch Kick
+        </div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn btn-vr" id="btn-enter-vr" style="flex:1;">Enter VR Cockpit</button>
+        <button type="button" class="btn btn-secondary" id="btn-drive-2d">Drive First-Person</button>
+        <button type="button" class="btn btn-secondary" id="btn-side-modal">Switch RHD / LHD</button>
+      </div>
+      <div class="status" id="status-text">Ready: Right-Hand Drive (NZ / JDM) on Left-Lane NZ Road.</div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // =====================================================================
+    // 1. THREE.JS SCENE, LIGHTING & TRACK ENVIRONMENT
+    // =====================================================================
+    const container = document.getElementById('xr-container');
+    const startOverlay = document.getElementById('start-overlay');
+    const statusText = document.getElementById('status-text');
+
+    const hudGear = document.getElementById('hud-gear');
+    const hudSpeed = document.getElementById('hud-speed');
+    const hudAngle = document.getElementById('hud-angle');
+    const hudScore = document.getElementById('hud-score');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87b5e8);
+    scene.fog = new THREE.FogExp2(0x87b5e8, 0.0022);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.xr.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.05, 650);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Sun & Sky Lighting
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x334155, 1.05));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    sun.position.set(80, 140, 60);
+    scene.add(sun);
+
+    // =====================================================================
+    // 2. DRIFT CIRCUIT & CLIPPING ZONES (PROCEDURAL ASPHALT & CURBS)
+    // =====================================================================
+    // Infield grass
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(900, 900),
+      new THREE.MeshStandardMaterial({ color: 0x2d4a2b, roughness: 0.95 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
+    scene.add(ground);
+
+    // Large asphalt skidpad & sweeping figure-8 / technical drift track
+    function makeAsphaltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#262930';
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 9000; i++) {
+        const v = 32 + Math.floor(Math.random() * 22);
+        g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+        g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(36, 36);
+      return tex;
+    }
+
+    const asphaltMat = new THREE.MeshStandardMaterial({
+      map: makeAsphaltTexture(),
+      roughness: 0.82,
+      metalness: 0.05
+    });
+
+    const trackPad = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), asphaltMat);
+    trackPad.rotation.x = -Math.PI / 2;
+    scene.add(trackPad);
+
+    // Closed sweeping drift circuit path (CatmullRomCurve3)
+    const trackCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(0, 0, 28),
+        new THREE.Vector3(0, 0, -45),
+        new THREE.Vector3(48, 0, -95),
+        new THREE.Vector3(115, 0, -82),
+        new THREE.Vector3(135, 0, -15),
+        new THREE.Vector3(85, 0, 55),
+        new THREE.Vector3(22, 0, 78)
+      ],
+      true
+    );
+
+    // Build road border lines & red/white rumble curbs + NZ yellow dashed centerline
+    const curbRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+    const curbWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 });
+    const nzYellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const nzWhiteLineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+    const SAMPLES = 220;
+    const TRACK_HALF_W = 13.5;
+    for (let i = 0; i < SAMPLES; i++) {
+      const t = i / SAMPLES;
+      const pt = trackCurve.getPointAt(t);
+      const tan = trackCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3(-tan.z, 0, tan.x);
+
+      const mat = i % 2 === 0 ? curbRedMat : curbWhiteMat;
+      const segLen = 4.6;
+
+      // NZ yellow dashed centerline dividing left and right lanes
+      if (i % 2 === 0) {
+        const centerDash = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, segLen * 0.72), nzYellowLineMat);
+        centerDash.position.copy(pt);
+        centerDash.position.y = 0.012;
+        centerDash.lookAt(centerDash.position.clone().add(tan));
+        scene.add(centerDash);
+      }
+
+      for (const side of [-1, 1]) {
+        // White road shoulder line
+        const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.015, segLen * 1.05), nzWhiteLineMat);
+        edgeLine.position.copy(pt).addScaledVector(right, side * (TRACK_HALF_W - 0.85));
+        edgeLine.position.y = 0.012;
+        edgeLine.lookAt(edgeLine.position.clone().add(tan));
+        scene.add(edgeLine);
+
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, segLen), mat);
+        curb.position.copy(pt).addScaledVector(right, side * TRACK_HALF_W);
+        curb.position.y = 0.03;
+        curb.lookAt(curb.position.clone().add(tan));
+        scene.add(curb);
+
+        // Outer safety barriers
+        if (i % 3 === 0) {
+          const barrier = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, segLen * 3.1), wallMat);
+          barrier.position.copy(pt).addScaledVector(right, side * (TRACK_HALF_W + 4.5));
+          barrier.position.y = 0.42;
+          barrier.lookAt(barrier.position.clone().add(tan));
+          scene.add(barrier);
+        }
+      }
+    }
+
+    // Glowing Drift Clipping Zones on key corners
+    const clippingZones = [];
+    const clipT = [0.18, 0.34, 0.55, 0.72, 0.88];
+    for (const t of clipT) {
+      const pt = trackCurve.getPointAt(t);
+      const tan = trackCurve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3(-tan.z, 0, tan.x);
+      const zonePos = pt.clone().addScaledVector(right, 9.5);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(2.2, 3.2, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(zonePos.x, 0.04, zonePos.z);
+      scene.add(ring);
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 2.2, 12),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      pole.position.set(zonePos.x, 1.1, zonePos.z);
+      scene.add(pole);
+
+      clippingZones.push({ pos: zonePos, ring, cooldown: 0 });
+    }
+
+    // =====================================================================
+    // 3. FIRST-PERSON DRIFT CAR COCKPIT (RHD NZ/JDM & LHD SUPPORT)
+    // =====================================================================
+    let isRightHandDrive = true; // Default to NZ / JDM Right-Hand Drive (+X is right side of cabin)
+
+    const carRoot = new THREE.Group();
+    scene.add(carRoot);
+
+    // Chassis roll/pitch sub-group so suspension weight transfer tilts the cabin realistically!
+    const cabinBody = new THREE.Group();
+    carRoot.add(cabinBody);
+
+    // VR Head Rig seated in the driver's bucket seat (RHD = +0.36 on right side)
+    const driverRig = new THREE.Group();
+    driverRig.position.set(0.36, 1.06, 0.12);
+    cabinBody.add(driverRig);
+    driverRig.add(camera);
+
+    // Hood & Front Fenders visible through windshield (crucial for judging drift angle!)
+    const hood = new THREE.Mesh(
+      new THREE.BoxGeometry(1.66, 0.16, 1.45),
+      new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.65 })
+    );
+    hood.position.set(0, 0.76, -1.28);
+    hood.rotation.x = 0.05;
+    cabinBody.add(hood);
+
+    // Hood drift sight-lines (helps line up clipping zones)
+    for (const sx of [-0.55, 0.55]) {
+      const ridge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.04, 1.35),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      ridge.position.set(sx, 0.85, -1.28);
+      cabinBody.add(ridge);
+    }
+
+    // Dashboard & A-Pillars
+    const dash = new THREE.Mesh(
+      new THREE.BoxGeometry(1.64, 0.34, 0.55),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 })
+    );
+    dash.position.set(0, 0.78, -0.52);
+    cabinBody.add(dash);
+
+    for (const px of [-0.78, 0.78]) {
+      const pillar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.68, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+      );
+      pillar.position.set(px, 1.22, -0.45);
+      pillar.rotation.x = -0.52;
+      cabinBody.add(pillar);
+    }
+
+    // Center Console
+    const consoleBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.28, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+    );
+    consoleBox.position.set(0, 0.56, -0.05);
+    cabinBody.add(consoleBox);
+
+    // Interactive 3D Steering Wheel (rotates up to +-450 deg like a real drift rack!)
+    const wheelMount = new THREE.Group();
+    wheelMount.position.set(0.36, 0.92, -0.26);
+    wheelMount.rotation.x = -0.34;
+    cabinBody.add(wheelMount);
+
+    const steeringWheel = new THREE.Group();
+    wheelMount.add(steeringWheel);
+
+    const wheelRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.175, 0.021, 14, 32),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 })
+    );
+    steeringWheel.add(wheelRim);
+
+    // Yellow top-center drift alignment stripe on the steering wheel!
+    const topStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.024, 0.048, 0.048),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    topStripe.position.set(0, 0.175, 0);
+    steeringWheel.add(topStripe);
+
+    const spokeH = new THREE.Mesh(
+      new THREE.BoxGeometry(0.33, 0.032, 0.018),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 })
+    );
+    steeringWheel.add(spokeH);
+
+    // Interactive 3D Sequential Shifter (on center console: left of driver in RHD, right in LHD)
+    const shifterBase = new THREE.Group();
+    shifterBase.position.set(0.06, 0.70, -0.18);
+    cabinBody.add(shifterBase);
+
+    const shifterStick = new THREE.Group();
+    shifterBase.add(shifterStick);
+
+    const shifterRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.014, 0.28, 12),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 })
+    );
+    shifterRod.position.y = 0.14;
+    shifterStick.add(shifterRod);
+
+    const shifterKnob = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.022, 0.07, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+    );
+    shifterKnob.position.y = 0.29;
+    shifterStick.add(shifterKnob);
+
+    // Interactive 3D Hydraulic Handbrake Lever (on center console next to shifter)
+    const handbrakeBase = new THREE.Group();
+    handbrakeBase.position.set(-0.07, 0.70, -0.12);
+    cabinBody.add(handbrakeBase);
+
+    const handbrakeLever = new THREE.Group();
+    handbrakeBase.add(handbrakeLever);
+
+    const hbShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.013, 0.015, 0.34, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.65, roughness: 0.3 })
+    );
+    hbShaft.position.y = 0.17;
+    handbrakeLever.add(hbShaft);
+
+    const hbGrip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 0.09, 14),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+    );
+    hbGrip.position.y = 0.34;
+    handbrakeLever.add(hbGrip);
+
+    // Live Digital Dashboard Cluster (RPM Bar, Gear, Speed, Drift Angle)
+    const dashCanvas = document.createElement('canvas');
+    dashCanvas.width = 512;
+    dashCanvas.height = 192;
+    const dashCtx = dashCanvas.getContext('2d');
+    const dashTex = new THREE.CanvasTexture(dashCanvas);
+
+    const dashScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.13),
+      new THREE.MeshBasicMaterial({ map: dashTex })
+    );
+    dashScreen.position.set(0.36, 0.99, -0.44);
+    dashScreen.rotation.x = -0.22;
+    cabinBody.add(dashScreen);
+
+    function applyCockpitSideLayout() {
+      const sign = isRightHandDrive ? 1 : -1;
+      driverRig.position.x = 0.36 * sign;
+      wheelMount.position.x = 0.36 * sign;
+      dashScreen.position.x = 0.36 * sign;
+      // Shifter sits closer to the driver on the center console, handbrake on the far side of the console
+      shifterBase.position.x = 0.06 * sign;
+      handbrakeBase.position.x = -0.07 * sign;
+
+      const label = isRightHandDrive ? 'RHD (NZ/JDM)' : 'LHD (US/EU)';
+      const topBtn = document.getElementById('btn-side-toggle');
+      const modalBtn = document.getElementById('btn-side-modal');
+      if (topBtn) topBtn.textContent = label;
+      if (modalBtn) modalBtn.textContent = `Driver Side: ${label}`;
+      statusText.textContent = `Active Cockpit: ${label} • Left-Lane NZ Road Markings.`;
+      resetCarToStart();
+    }
+
+    function updateDashDisplay(rpm, maxRpm, gear, speedKmh, slipDeg, hbActive) {
+      dashCtx.fillStyle = '#070b14';
+      dashCtx.fillRect(0, 0, 512, 192);
+
+      const segCount = 20;
+      const litSegments = Math.round(THREE.MathUtils.clamp(rpm / maxRpm, 0, 1) * segCount);
+      for (let i = 0; i < segCount; i++) {
+        if (i < litSegments) {
+          if (i >= 16) dashCtx.fillStyle = '#ef4444';
+          else if (i >= 12) dashCtx.fillStyle = '#f59e0b';
+          else dashCtx.fillStyle = '#38bdf8';
+        } else {
+          dashCtx.fillStyle = '#1e293b';
+        }
+        dashCtx.fillRect(14 + i * 24.4, 14, 20, 26);
+      }
+
+      // Gear indicator
+      dashCtx.fillStyle = '#38bdf8';
+      dashCtx.font = '900 84px sans-serif';
+      dashCtx.textAlign = 'center';
+      dashCtx.fillText(gear === 0 ? 'R' : String(gear), 84, 142);
+
+      // Speed
+      dashCtx.fillStyle = '#ffffff';
+      dashCtx.font = '900 54px sans-serif';
+      dashCtx.fillText(`${Math.round(speedKmh)}`, 245, 122);
+      dashCtx.fillStyle = '#94a3b8';
+      dashCtx.font = 'bold 20px sans-serif';
+      dashCtx.fillText('KM/H', 245, 154);
+
+      // Drift angle & Handbrake warning
+      dashCtx.fillStyle = Math.abs(slipDeg) > 12 ? '#f59e0b' : '#cbd5e1';
+      dashCtx.font = '900 44px sans-serif';
+      dashCtx.fillText(`${Math.round(Math.abs(slipDeg))}°`, 418, 118);
+
+      if (hbActive) {
+        dashCtx.fillStyle = '#ef4444';
+        dashCtx.font = '900 20px sans-serif';
+        dashCtx.fillText('HANDBRAKE', 418, 154);
+      } else {
+        dashCtx.fillStyle = '#64748b';
+        dashCtx.font = 'bold 18px sans-serif';
+        dashCtx.fillText('SLIP ANGLE', 418, 154);
+      }
+
+      dashTex.needsUpdate = true;
+    }
+
+    // =====================================================================
+    // 4. WEBXR VR CONTROLLERS & GRABBABLE COCKPIT CONTROLS
+    // =====================================================================
+    const vrHands = [];
+    for (let i = 0; i < 2; i++) {
+      const ctrl = renderer.xr.getController(i);
+      driverRig.add(ctrl);
+
+      const handMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.036, 14, 14),
+        new THREE.MeshStandardMaterial({ color: i === 0 ? 0x38bdf8 : 0xf59e0b, roughness: 0.4 })
+      );
+      ctrl.add(handMesh);
+
+      const handState = {
+        ctrl,
+        mesh: handMesh,
+        handedness: i === 0 ? 'left' : 'right',
+        inputSource: null,
+        grabbing: null, // 'wheel' | 'shifter' | 'handbrake'
+        grabStartLocal: new THREE.Vector3(),
+        grabStartSteer: 0,
+        shiftTriggered: false
+      };
+
+      ctrl.addEventListener('connected', (e) => {
+        if (e.data) {
+          handState.inputSource = e.data;
+          if (e.data.handedness) handState.handedness = e.data.handedness;
+        }
+      });
+
+      ctrl.addEventListener('disconnected', () => {
+        handState.inputSource = null;
+        handState.grabbing = null;
+      });
+
+      ctrl.addEventListener('squeezestart', () => tryGrabCockpitControl(handState));
+      ctrl.addEventListener('squeezeend', () => {
+        handState.grabbing = null;
+        handState.shiftTriggered = false;
+      });
+
+      vrHands.push(handState);
+    }
+
+    function tryGrabCockpitControl(hand) {
+      const worldHand = new THREE.Vector3();
+      hand.ctrl.getWorldPosition(worldHand);
+
+      const wheelPos = new THREE.Vector3();
+      wheelMount.getWorldPosition(wheelPos);
+
+      const shiftPos = new THREE.Vector3();
+      shifterKnob.getWorldPosition(shiftPos);
+
+      const hbPos = new THREE.Vector3();
+      hbGrip.getWorldPosition(hbPos);
+
+      const dWheel = worldHand.distanceTo(wheelPos);
+      const dShift = worldHand.distanceTo(shiftPos);
+      const dHb = worldHand.distanceTo(hbPos);
+
+      if (dShift < 0.24 && dShift <= dWheel && dShift <= dHb) {
+        hand.grabbing = 'shifter';
+        hand.grabStartLocal.copy(cabinBody.worldToLocal(worldHand.clone()));
+        hand.shiftTriggered = false;
+      } else if (dHb < 0.24 && dHb <= dWheel) {
+        hand.grabbing = 'handbrake';
+      } else if (dWheel < 0.34) {
+        hand.grabbing = 'wheel';
+        const localPt = wheelMount.worldToLocal(worldHand.clone());
+        hand.grabStartSteer = Math.atan2(-localPt.x, localPt.y) - car.steerAngle * 6.5;
+      }
+    }
+
+    // =====================================================================
+    // 5. REALISTIC DRIFT VEHICLE DYNAMICS (PACEJKA-STYLE SLIP + WEIGHT TRANSFER)
+    // =====================================================================
+    // Car setup modeled after a balanced FR drift chassis (e.g., Nissan S15 / Toyota GT86)
+    const car = {
+      pos: new THREE.Vector3(0, 0, 12),
+      vel: new THREE.Vector3(0, 0, 0), // World-space velocity (m/s)
+      heading: 0,                      // Yaw angle (rad), 0 faces -Z
+      yawRate: 0,                      // Angular velocity (rad/s)
+      steerAngle: 0,                   // Front wheel angle (rad), max ~0.78 rad (45 deg)
+      gear: 1,                         // 0 = Reverse, 1..5 = Forward gears
+      rpm: 1100,
+      wheelSpinVel: 0,                 // Rear tire surface speed (m/s)
+      throttle: 0,
+      brake: 0,
+      handbrake: 0,
+      clutchKickTimer: 0,
+      rollAngle: 0,
+      pitchAngle: 0,
+      driftScore: 0,
+      currentCombo: 0
+    };
+
+    const GEAR_RATIOS = [-3.1, 3.35, 2.15, 1.55, 1.20, 0.96];
+    const FINAL_DRIVE = 4.1;
+    const WHEEL_RADIUS = 0.32;
+    const MAX_STEER = 0.78; // ~45 degrees high-angle drift steering lock
+    const WHEELBASE = 2.55;
+    const CG_TO_FRONT = 1.22;
+    const CG_TO_REAR = 1.33;
+    const MASS = 1280;
+    const INERTIA = 1950;
+
+    function resetCarToStart() {
+      // Spawn in the left-hand NZ lane (-6.5m from yellow centerline) when RHD, or right-hand lane (+6.5m) when LHD
+      const laneOffsetX = isRightHandDrive ? -6.5 : 6.5;
+      car.pos.set(laneOffsetX, 0, 12);
+      car.vel.set(0, 0, 0);
+      car.heading = 0;
+      car.yawRate = 0;
+      car.steerAngle = 0;
+      car.gear = 1;
+      car.rpm = 1100;
+      car.wheelSpinVel = 0;
+      car.handbrake = 0;
+      car.currentCombo = 0;
+    }
+
+    function shiftUp() {
+      if (car.gear < 5) {
+        car.gear += 1;
+        shifterStick.rotation.x = 0.28;
+      }
+    }
+
+    function shiftDown() {
+      if (car.gear > 0) {
+        car.gear -= 1;
+        shifterStick.rotation.x = -0.28;
+      }
+    }
+
+    // Tire smoke & skidmark pools
+    const smokeParticles = [];
+    const smokeGeo = new THREE.SphereGeometry(0.24, 8, 8);
+    const smokeMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.34 });
+
+    function spawnTireSmoke(worldPos, intensity) {
+      if (smokeParticles.length > 90) return;
+      const m = new THREE.Mesh(smokeGeo, smokeMat);
+      m.position.copy(worldPos);
+      m.position.y = 0.16;
+      const scale = 0.6 + intensity * 1.1;
+      m.scale.set(scale, scale, scale);
+      scene.add(m);
+      smokeParticles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.8 + Math.random() * 0.9, (Math.random() - 0.5) * 1.4),
+        life: 0.75
+      });
+    }
+
+    // =====================================================================
+    // 6. INPUT HANDLING (KEYBOARD + VR CONTROLLERS)
+    // =====================================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (!keys[k]) {
+        if (k === 'e') shiftUp();
+        if (k === 'q') shiftDown();
+        if (k === 'c') car.clutchKickTimer = 0.22;
+        if (k === 'r') resetCarToStart();
+      }
+      keys[k] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function readInputs(dt) {
+      let targetSteer = 0;
+      let throttle = 0;
+      let brake = 0;
+      let handbrake = 0;
+      let manualWheelGrabbed = false;
+
+      // Keyboard inputs
+      if (keys['a'] || keys['arrowleft']) targetSteer += MAX_STEER;
+      if (keys['d'] || keys['arrowright']) targetSteer -= MAX_STEER;
+      if (keys['w'] || keys['arrowup']) throttle = 1;
+      if (keys['s'] || keys['arrowdown']) brake = 1;
+      if (keys[' ']) handbrake = 1;
+
+      // VR Controller & Grabbable Cockpit Inputs
+      for (const h of vrHands) {
+        const gp = h.inputSource && h.inputSource.gamepad;
+        const worldHand = new THREE.Vector3();
+        h.ctrl.getWorldPosition(worldHand);
+
+        if (h.grabbing === 'wheel') {
+          manualWheelGrabbed = true;
+          const localPt = wheelMount.worldToLocal(worldHand.clone());
+          const angle = Math.atan2(-localPt.x, localPt.y);
+          let rawWheel = angle - h.grabStartSteer;
+          // Wrap angle smoothly
+          while (rawWheel > Math.PI) rawWheel -= Math.PI * 2;
+          while (rawWheel < -Math.PI) rawWheel += Math.PI * 2;
+          car.steerAngle = THREE.MathUtils.clamp(rawWheel / 6.5, -MAX_STEER, MAX_STEER);
+        } else if (h.grabbing === 'handbrake') {
+          const localPt = cabinBody.worldToLocal(worldHand.clone());
+          const pull = THREE.MathUtils.clamp((localPt.z - (-0.12)) / 0.22, 0, 1);
+          handbrake = Math.max(handbrake, pull);
+        } else if (h.grabbing === 'shifter') {
+          const localPt = cabinBody.worldToLocal(worldHand.clone());
+          const dz = localPt.z - h.grabStartLocal.z;
+          if (!h.shiftTriggered && dz > 0.08) {
+            shiftUp();
+            h.shiftTriggered = true;
+          } else if (!h.shiftTriggered && dz < -0.08) {
+            shiftDown();
+            h.shiftTriggered = true;
+          }
+        }
+
+        if (gp) {
+          // Triggers: Right Trigger = Throttle, Left Trigger = Brake
+          const trigVal = gp.buttons[0] ? gp.buttons[0].value : 0;
+          if (h.handedness === 'right') {
+            throttle = Math.max(throttle, trigVal);
+            // Primary/Secondary buttons (A / B) for shifting
+            if (gp.buttons[4] && gp.buttons[4].pressed && !h.btn4Prev) shiftDown();
+            if (gp.buttons[5] && gp.buttons[5].pressed && !h.btn5Prev) shiftUp();
+            h.btn4Prev = !!(gp.buttons[4] && gp.buttons[4].pressed);
+            h.btn5Prev = !!(gp.buttons[5] && gp.buttons[5].pressed);
+          } else {
+            brake = Math.max(brake, trigVal);
+            // Left grip or thumbstick click = Handbrake fallback
+            const gripVal = gp.buttons[1] ? gp.buttons[1].value : 0;
+            if (!h.grabbing) handbrake = Math.max(handbrake, gripVal);
+            // Left thumbstick X = steering fallback when not grabbing the 3D wheel
+            if (!manualWheelGrabbed && gp.axes && gp.axes.length >= 4) {
+              const stickX = Math.abs(gp.axes[2]) > 0.08 ? gp.axes[2] : 0;
+              targetSteer -= stickX * MAX_STEER;
+            }
+          }
+        }
+      }
+
+      // Smooth steering + realistic self-aligning caster torque (wheel wants to counter-steer into the slide!)
+      if (!manualWheelGrabbed) {
+        const forward = new THREE.Vector3(-Math.sin(car.heading), 0, -Math.cos(car.heading));
+        const right = new THREE.Vector3(Math.cos(car.heading), 0, -Math.sin(car.heading));
+        const vLong = car.vel.dot(forward);
+        const vLat = car.vel.dot(right);
+        const driftAngle = vLong > 1.5 ? Math.atan2(vLat, Math.abs(vLong)) : 0;
+
+        if (Math.abs(targetSteer) > 0.01) {
+          car.steerAngle = THREE.MathUtils.lerp(car.steerAngle, targetSteer, Math.min(1, dt * 8.5));
+        } else {
+          // Natural caster self-alignment toward velocity vector (helps hold smooth drifts!)
+          const selfAlignTarget = THREE.MathUtils.clamp(-driftAngle * 0.72, -MAX_STEER, MAX_STEER);
+          car.steerAngle = THREE.MathUtils.lerp(car.steerAngle, selfAlignTarget, Math.min(1, dt * 5.2));
+        }
+      }
+
+      car.throttle = throttle;
+      car.brake = brake;
+      car.handbrake = handbrake;
+    }
+
+    // =====================================================================
+    // 7. PHYSICS STEP (LATERAL SLIP, WEIGHT TRANSFER & ENGINE TORQUE)
+    // =====================================================================
+    function stepCarPhysics(dt) {
+      readInputs(dt);
+
+      const forward = new THREE.Vector3(-Math.sin(car.heading), 0, -Math.cos(car.heading));
+      const right = new THREE.Vector3(Math.cos(car.heading), 0, -Math.sin(car.heading));
+
+      let vLong = car.vel.dot(forward);
+      let vLat = car.vel.dot(right);
+      const speed = Math.hypot(vLong, vLat);
+
+      // Dynamic weight transfer (braking loads front tires; throttle loads rear tires)
+      const accelShift = (car.throttle - car.brake - car.handbrake * 0.6) * 0.22;
+      const frontLoad = MASS * 9.81 * (0.52 - accelShift);
+      const rearLoad = MASS * 9.81 * (0.48 + accelShift);
+
+      // Engine RPM & Rear Drive Force
+      const ratio = GEAR_RATIOS[car.gear] * FINAL_DRIVE;
+      const wheelAngularVel = car.wheelSpinVel / WHEEL_RADIUS;
+      const coupledRpm = Math.abs(wheelAngularVel * ratio) * 9.5493;
+
+      if (car.clutchKickTimer > 0) {
+        car.clutchKickTimer -= dt;
+        car.rpm = Math.min(7600, car.rpm + 6800 * dt);
+      } else {
+        const targetFreeRpm = 1000 + car.throttle * 6500;
+        car.rpm = THREE.MathUtils.lerp(car.rpm, Math.max(coupledRpm, targetFreeRpm * 0.65), Math.min(1, dt * 10));
+      }
+      car.rpm = THREE.MathUtils.clamp(car.rpm, 950, 7600);
+
+      // Torque curve (peaks mid-to-high RPM for strong drift wheelspin)
+      const rpmNorm = (car.rpm - 950) / 6650;
+      const engineTorque = (240 + 165 * Math.sin(rpmNorm * Math.PI * 0.85)) * car.throttle;
+      const driveForce = (engineTorque * ratio * 0.88) / WHEEL_RADIUS;
+
+      // Update rear wheel surface speed (breaks traction when driveForce exceeds rear grip or handbrake is pulled)
+      if (car.handbrake > 0.15) {
+        car.wheelSpinVel = THREE.MathUtils.lerp(car.wheelSpinVel, 0, Math.min(1, dt * 18 * car.handbrake));
+      } else {
+        const targetWheelVel = vLong + (driveForce / 1450) * 6.5 - car.brake * 14 * Math.sign(vLong || 1);
+        car.wheelSpinVel = THREE.MathUtils.lerp(car.wheelSpinVel, targetWheelVel, Math.min(1, dt * 9));
+      }
+
+      const wheelSlipRatio = Math.abs(car.wheelSpinVel - vLong);
+
+      // Slip angles for front and rear axles
+      const vFrontLat = vLat + car.yawRate * CG_TO_FRONT;
+      const vRearLat = vLat - car.yawRate * CG_TO_REAR;
+
+      const alphaFront = speed > 0.6 ? Math.atan2(vFrontLat, Math.abs(vLong) + 0.5) - car.steerAngle * Math.sign(vLong || 1) : 0;
+      const alphaRear = speed > 0.6 ? Math.atan2(vRearLat, Math.abs(vLong) + 0.5) : 0;
+
+      // Pacejka-inspired lateral tire forces
+      const frontGrip = frontLoad * 1.18;
+      let rearGrip = rearLoad * 1.14;
+
+      // Handbrake & high wheelspin reduce rear lateral grip so the tail kicks out cleanly and holds angle
+      rearGrip *= Math.max(0.24, 1.0 - car.handbrake * 0.72 - Math.min(0.45, wheelSlipRatio * 0.042));
+
+      const fLatFront = -frontGrip * Math.sin(1.45 * Math.atan(4.2 * alphaFront));
+      const fLatRear = -rearGrip * Math.sin(1.42 * Math.atan(4.0 * alphaRear));
+
+      // Longitudinal forces (drive, braking, rolling resistance, aerodynamic drag)
+      let fLongRear = driveForce;
+      if (car.handbrake > 0.1) {
+        fLongRear = -Math.sign(vLong || 1) * rearLoad * 0.85 * car.handbrake;
+      }
+      const fBrake = -Math.sign(vLong || 1) * (frontLoad + rearLoad) * 0.92 * car.brake;
+      const fDrag = -0.42 * vLong * Math.abs(vLong) - 18 * vLong;
+
+      const totalLong = fLongRear + fBrake + fDrag - fLatFront * Math.sin(car.steerAngle);
+      const totalLat = fLatRear + fLatFront * Math.cos(car.steerAngle);
+      const yawTorque = CG_TO_FRONT * (fLatFront * Math.cos(car.steerAngle)) - CG_TO_REAR * fLatRear;
+
+      // Integrate accelerations
+      const aLong = totalLong / MASS;
+      const aLat = totalLat / MASS;
+
+      vLong += (aLong + car.yawRate * vLat) * dt;
+      vLat += (aLat - car.yawRate * vLong) * dt;
+
+      // Low-speed stop stability
+      if (speed < 0.25 && car.throttle < 0.05) {
+        vLong *= 0.85;
+        vLat *= 0.85;
+        car.yawRate *= 0.8;
+      }
+
+      car.yawRate += (yawTorque / INERTIA) * dt;
+      car.yawRate *= 0.992; // Subtle yaw damping
+      car.heading += car.yawRate * dt;
+
+      // Reconstruct world velocity & position
+      const newForward = new THREE.Vector3(-Math.sin(car.heading), 0, -Math.cos(car.heading));
+      const newRight = new THREE.Vector3(Math.cos(car.heading), 0, -Math.sin(car.heading));
+      car.vel.copy(newForward).multiplyScalar(vLong).addScaledVector(newRight, vLat);
+      car.pos.addScaledVector(car.vel, dt);
+
+      // Keep car within outer track bounds
+      car.pos.x = THREE.MathUtils.clamp(car.pos.x, -200, 200);
+      car.pos.z = THREE.MathUtils.clamp(car.pos.z, -200, 200);
+
+      // Update Car Transform & Suspension Body Roll/Pitch
+      carRoot.position.copy(car.pos);
+      carRoot.rotation.y = car.heading;
+
+      const targetRoll = THREE.MathUtils.clamp(-aLat * 0.0085, -0.09, 0.09);
+      const targetPitch = THREE.MathUtils.clamp(-aLong * 0.0055, -0.06, 0.06);
+      car.rollAngle = THREE.MathUtils.lerp(car.rollAngle, targetRoll, Math.min(1, dt * 10));
+      car.pitchAngle = THREE.MathUtils.lerp(car.pitchAngle, targetPitch, Math.min(1, dt * 10));
+      cabinBody.rotation.z = car.rollAngle;
+      cabinBody.rotation.x = car.pitchAngle;
+
+      // Animate Cockpit Controls
+      steeringWheel.rotation.z = car.steerAngle * 6.5;
+      handbrakeLever.rotation.x = car.handbrake * 0.62;
+      shifterStick.rotation.x = THREE.MathUtils.lerp(shifterStick.rotation.x, 0, Math.min(1, dt * 12));
+
+      // Calculate Slip Angle & Drift Scoring
+      const slipDeg = speed > 3.5 ? THREE.MathUtils.radToDeg(Math.atan2(vLat, Math.abs(vLong))) : 0;
+      const absSlip = Math.abs(slipDeg);
+
+      if (absSlip > 12 && speed > 5.5) {
+        car.currentCombo += absSlip * speed * dt * 0.35;
+        car.driftScore += absSlip * speed * dt * 0.35;
+
+        // Spawn tire smoke from rear left and rear right wheels
+        const rearL = new THREE.Vector3(-0.82, 0, 1.33).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.heading).add(car.pos);
+        const rearR = new THREE.Vector3(0.82, 0, 1.33).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.heading).add(car.pos);
+        spawnTireSmoke(rearL, Math.min(1, absSlip / 45));
+        spawnTireSmoke(rearR, Math.min(1, absSlip / 45));
+      } else {
+        car.currentCombo = 0;
+      }
+
+      // Check Clipping Zones
+      for (const cz of clippingZones) {
+        if (cz.cooldown > 0) {
+          cz.cooldown -= dt;
+          continue;
+        }
+        if (car.pos.distanceTo(cz.pos) < 5.5 && absSlip > 14) {
+          car.driftScore += 500;
+          cz.cooldown = 6.0;
+          cz.ring.material.color.setHex(0x22c55e);
+        } else if (cz.cooldown <= 0) {
+          cz.ring.material.color.setHex(0xf59e0b);
+        }
+      }
+
+      // Update Smoke Particles
+      for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const s = smokeParticles[i];
+        s.mesh.position.addScaledVector(s.vel, dt);
+        s.mesh.scale.multiplyScalar(1 + dt * 1.4);
+        s.life -= dt;
+        if (s.life <= 0) {
+          scene.remove(s.mesh);
+          smokeParticles.splice(i, 1);
+        }
+      }
+
+      // Update 3D Dash & 2D HUD
+      const speedKmh = speed * 3.6;
+      updateDashDisplay(car.rpm, 7600, car.gear, speedKmh, slipDeg, car.handbrake > 0.2);
+
+      hudGear.textContent = car.gear === 0 ? 'R' : String(car.gear);
+      hudSpeed.textContent = String(Math.round(speedKmh));
+      hudAngle.textContent = `${Math.round(absSlip)}°`;
+      hudScore.textContent = String(Math.round(car.driftScore));
+    }
+
+    // =====================================================================
+    // 8. UI BUTTONS & WEBXR SESSION START
+    // =====================================================================
+    document.getElementById('btn-drive-2d').addEventListener('click', () => {
+      startOverlay.classList.add('hidden');
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => {
+      startOverlay.classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-reset-car').addEventListener('click', resetCarToStart);
+
+    document.getElementById('btn-side-toggle').addEventListener('click', () => {
+      isRightHandDrive = !isRightHandDrive;
+      applyCockpitSideLayout();
+    });
+
+    document.getElementById('btn-side-modal').addEventListener('click', () => {
+      isRightHandDrive = !isRightHandDrive;
+      applyCockpitSideLayout();
+    });
+
+    applyCockpitSideLayout();
+
+    document.getElementById('btn-enter-vr').addEventListener('click', async () => {
+      if (!navigator.xr) {
+        statusText.textContent = 'WebXR not detected — open this page inside your VR headset browser.';
+        return;
+      }
+      try {
+        const supported = await navigator.xr.isSessionSupported('immersive-vr');
+        if (!supported) {
+          statusText.textContent = 'Immersive VR headset session not available on this device.';
+          return;
+        }
+        const session = await navigator.xr.requestSession('immersive-vr', {
+          optionalFeatures: ['local-floor']
+        });
+        await renderer.xr.setSession(session);
+        startOverlay.classList.add('hidden');
+        session.addEventListener('end', () => {
+          startOverlay.classList.remove('hidden');
+        });
+      } catch (err) {
+        statusText.textContent = `VR session error: ${err.message}`;
+      }
+    });
+
+    // =====================================================================
+    // 9. MAIN ANIMATION LOOP
+    // =====================================================================
+    const clock = new THREE.Clock();
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.04);
+      stepCarPhysics(dt);
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

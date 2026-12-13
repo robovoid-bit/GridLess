@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Echo Slash 3D VR — Gridless</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060710;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #xr-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-bar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(11, 15, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .hud-score { color: #38bdf8; font-variant-numeric: tabular-nums; }
+    .hud-combo { color: #f472b6; font-variant-numeric: tabular-nums; }
+    .hud-hp { color: #4ade80; font-variant-numeric: tabular-nums; }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 0;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #3b82f6);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+
+    #overlay-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 20%, rgba(59, 130, 246, 0.2), rgba(6, 7, 16, 0.94) 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #overlay-menu.hidden { display: none; }
+
+    .menu-card {
+      width: 100%;
+      max-width: 560px;
+      background: #0d1324;
+      border: 1px solid #273654;
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+
+    .menu-card h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .menu-card h1 .r { color: #ef4444; }
+    .menu-card h1 .b { color: #3b82f6; }
+
+    .menu-card p {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .box {
+      background: #080c17;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .box label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      flex: 1;
+      min-width: 160px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    #yt-player-shell {
+      width: 100%;
+      height: 110px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: #03050a;
+    }
+
+    #yt-player-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #7dd3fc;
+      min-height: 16px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div id="xr-container"></div>
+
+  <div class="hud-bar">
+    <div>SCORE <span class="hud-score" id="hud-score">0</span></div>
+    <div>COMBO <span class="hud-combo" id="hud-combo">0x</span></div>
+    <div>HP <span class="hud-hp" id="hud-hp">100%</span></div>
+    <button type="button" class="btn btn-secondary" id="btn-toggle-menu">Floating Menu</button>
+  </div>
+
+  <div id="overlay-menu">
+    <div class="menu-card">
+      <div>
+        <h1>Echo <span class="r">Slash</span> <span class="b">VR</span></h1>
+        <p>Built for WebXR VR headsets. Auto-loads your Beat Saber YouTube playlist (#2 to #189), Red &amp; Blue directional arrow blocks, barrier walls, controller vibration, and a floating 3D VR menu.</p>
+      </div>
+
+      <div class="box">
+        <label>Beat Saber Playlist (Tracks #2 – #189 Auto-Load)</label>
+        <div class="row">
+          <button type="button" class="btn btn-secondary" id="btn-prev-track">◀ Prev</button>
+          <select id="playlist-select"></select>
+          <button type="button" class="btn btn-secondary" id="btn-next-track">Next ▶</button>
+        </div>
+
+        <div id="yt-player-shell">
+          <iframe
+            id="yt-player-frame"
+            allow="autoplay; encrypted-media"
+            referrerpolicy="strict-origin-when-cross-origin"
+            title="Beat Saber Playlist Audio"
+          ></iframe>
+        </div>
+
+        <div class="row">
+          <select id="bpm-select" title="Block beat speed">
+            <option value="115">115 BPM</option>
+            <option value="128" selected>128 BPM</option>
+            <option value="142">142 BPM</option>
+            <option value="160">160 BPM</option>
+          </select>
+          <select id="speed-select" title="Block approach speed">
+            <option value="0.85">Slow</option>
+            <option value="1.0" selected>Normal</option>
+            <option value="1.3">Fast</option>
+          </select>
+        </div>
+        <div class="status" id="status-text">Ready: Playlist Index #2 auto-loaded.</div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="btn-enter-vr" style="flex:1;">Enter VR Headset</button>
+        <button type="button" class="btn btn-secondary" id="btn-start-3d">3D Preview</button>
+      </div>
+
+      <div class="hint">
+        <strong>VR Controls:</strong> Left hand = <strong>Red</strong> saber, Right hand = <strong>Blue</strong> saber. Slash blocks in the arrow direction, dodge red walls, and point your controller trigger at the <strong>Floating 3D Menu</strong> to switch tracks (#2–#189) inside VR.
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // =====================================================================
+    // 1. YOUTUBE BEAT SABER PLAYLIST (INDEX 2 TO 189 AUTO-LOADER)
+    // =====================================================================
+    const YT_LIST_ID = 'PLIh55NY31wCGuDwnysLXszkMT5ntXIKKD';
+    const YT_SEED_VIDEO = 'I-QfPUz1es8';
+    const INDEX_MIN = 2;
+    const INDEX_MAX = 189;
+
+    const BEAT_SABER_PLAYLIST = [];
+    for (let idx = INDEX_MIN; idx <= INDEX_MAX; idx++) {
+      // Vary default BPM slightly across tracks for natural pacing
+      const bpmChoices = [124, 128, 134, 140, 148];
+      BEAT_SABER_PLAYLIST.push({
+        index: idx,
+        title: `Beat Saber Playlist — Track #${idx}`,
+        watchUrl: `https://www.youtube.com/watch?v=${YT_SEED_VIDEO}&list=${YT_LIST_ID}&index=${idx}`,
+        embedUrl: `https://www.youtube.com/embed/${YT_SEED_VIDEO}?list=${YT_LIST_ID}&index=${idx}&autoplay=1&rel=0`,
+        bpm: bpmChoices[idx % bpmChoices.length]
+      });
+    }
+
+    // Slash directions:
+    // 0 = UP (hit from bottom / swipe up)
+    // 1 = DOWN (hit from top / swipe down)
+    // 2 = LEFT (hit from right / swipe left)
+    // 3 = RIGHT (hit from left / swipe right)
+    // 4 = ANY (dot block — hit from any side)
+    const DIR_VECTORS = [
+      new THREE.Vector3(0, 1, 0),   // UP
+      new THREE.Vector3(0, -1, 0),  // DOWN
+      new THREE.Vector3(-1, 0, 0),  // LEFT
+      new THREE.Vector3(1, 0, 0),   // RIGHT
+      new THREE.Vector3(0, 0, 0)    // ANY
+    ];
+
+    const DIR_LABELS = ['↑', '↓', '←', '→', '•'];
+
+    // =====================================================================
+    // 2. THREE.JS + WEBXR SCENE SETUP
+    // =====================================================================
+    const container = document.getElementById('xr-container');
+    const overlayMenu = document.getElementById('overlay-menu');
+    const statusText = document.getElementById('status-text');
+    const playlistSelect = document.getElementById('playlist-select');
+    const ytPlayerFrame = document.getElementById('yt-player-frame');
+    const bpmSelect = document.getElementById('bpm-select');
+    const speedSelect = document.getElementById('speed-select');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudCombo = document.getElementById('hud-combo');
+    const hudHp = document.getElementById('hud-hp');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060710);
+    scene.fog = new THREE.FogExp2(0x060710, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 1.65, 2.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.xr.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 1.1);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(2, 6, 4);
+    scene.add(dirLight);
+
+    // 3D Arena Floor & Track Rails (4 columns x 3 rows grid)
+    const COLS = [-1.05, -0.35, 0.35, 1.05];
+    const ROWS = [0.85, 1.45, 2.05];
+    const SPAWN_Z = -26;
+    const HIT_Z = 0.0;
+
+    const floorGeo = new THREE.PlaneGeometry(5.2, 34);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0b0f1d,
+      roughness: 0.6,
+      metalness: 0.25
+    });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.set(0, 0, -13);
+    scene.add(floorMesh);
+
+    const gridHelper = new THREE.GridHelper(32, 24, 0x3b82f6, 0x1e293b);
+    gridHelper.position.set(0, 0.01, -14);
+    scene.add(gridHelper);
+
+    // Hit plane guide ring/lines
+    const laneMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 });
+    for (const cx of COLS) {
+      const pts = [new THREE.Vector3(cx, 0.03, 1.5), new THREE.Vector3(cx, 0.03, SPAWN_Z)];
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), laneMat));
+    }
+
+    // =====================================================================
+    // 3. DUAL 3D SABERS + VR CONTROLLERS + HAPTIC VIBRATION
+    // =====================================================================
+    const COLOR_RED = 0xef4444;
+    const COLOR_BLUE = 0x3b82f6;
+
+    function createSaberMesh(colorHex) {
+      const group = new THREE.Group();
+
+      // Hilt
+      const hiltGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.22, 12);
+      const hiltMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+      const hilt = new THREE.Mesh(hiltGeo, hiltMat);
+      hilt.rotation.x = Math.PI / 2;
+      hilt.position.z = -0.06;
+      group.add(hilt);
+
+      // Glowing Blade
+      const bladeGeo = new THREE.CylinderGeometry(0.014, 0.014, 1.05, 12);
+      const bladeMat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const blade = new THREE.Mesh(bladeGeo, bladeMat);
+      blade.rotation.x = Math.PI / 2;
+      blade.position.z = -0.66;
+      group.add(blade);
+
+      // Outer aura
+      const glowGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.06, 12);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.28
+      });
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.rotation.x = Math.PI / 2;
+      glow.position.z = -0.66;
+      group.add(glow);
+
+      return group;
+    }
+
+    // Left saber (Red) & Right saber (Blue)
+    const leftSaber = createSaberMesh(COLOR_RED);
+    const rightSaber = createSaberMesh(COLOR_BLUE);
+    scene.add(leftSaber);
+    scene.add(rightSaber);
+
+    const controller0 = renderer.xr.getController(0);
+    const controller1 = renderer.xr.getController(1);
+    scene.add(controller0);
+    scene.add(controller1);
+
+    // Track controller input sources for handedness & vibration pulses
+    const xrControllers = [
+      { ctrl: controller0, handedness: null, gamepad: null, prevPos: new THREE.Vector3(), vel: new THREE.Vector3() },
+      { ctrl: controller1, handedness: null, gamepad: null, prevPos: new THREE.Vector3(), vel: new THREE.Vector3() }
+    ];
+
+    function bindControllerEvents(entry) {
+      entry.ctrl.addEventListener('connected', (event) => {
+        const src = event.data || {};
+        entry.handedness = src.handedness || null;
+        entry.gamepad = src.gamepad || null;
+        entry.ctrl.getWorldPosition(entry.prevPos);
+      });
+      entry.ctrl.addEventListener('disconnected', () => {
+        entry.handedness = null;
+        entry.gamepad = null;
+      });
+    }
+    bindControllerEvents(xrControllers[0]);
+    bindControllerEvents(xrControllers[1]);
+
+    function triggerVibration(handedness, intensity = 0.75, durationMs = 75) {
+      for (const item of xrControllers) {
+        if (handedness && item.handedness && item.handedness !== handedness) continue;
+        const gp = item.gamepad || (item.ctrl.userData && item.ctrl.userData.gamepad);
+        if (!gp) continue;
+        try {
+          if (gp.hapticActuators && gp.hapticActuators.length > 0 && typeof gp.hapticActuators[0].pulse === 'function') {
+            gp.hapticActuators[0].pulse(intensity, durationMs);
+          } else if (gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+            gp.vibrationActuator.playEffect('dual-rumble', {
+              duration: durationMs,
+              strongMagnitude: intensity,
+              weakMagnitude: intensity * 0.7
+            });
+          }
+        } catch (_) {
+          // Ignore if device does not support haptics
+        }
+      }
+    }
+
+    // =====================================================================
+    // 4. FLOATING 3D VR MENU IN WORLD SPACE
+    // =====================================================================
+    const floatingMenuGroup = new THREE.Group();
+    floatingMenuGroup.position.set(0, 1.62, -1.65);
+    floatingMenuGroup.visible = false;
+    scene.add(floatingMenuGroup);
+
+    function createTextTexture(title, subtitle, accentColor = '#38bdf8') {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0c1222';
+      g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = accentColor;
+      g.lineWidth = 6;
+      g.strokeRect(4, 4, c.width - 8, c.height - 8);
+
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 34px sans-serif';
+      g.textAlign = 'center';
+      g.fillText(title, c.width / 2, 66);
+
+      g.fillStyle = '#94a3b8';
+      g.font = '600 22px sans-serif';
+      g.fillText(subtitle, c.width / 2, 114);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    const floatingButtons = [];
+    let trackBannerMesh = null;
+
+    function updateFloatingTrackBanner(track) {
+      if (!trackBannerMesh || !track) return;
+      if (trackBannerMesh.material.map) trackBannerMesh.material.map.dispose();
+      trackBannerMesh.material.map = createTextTexture(
+        `TRACK #${track.index} OF ${INDEX_MAX}`,
+        `Playlist Index ${track.index} • ${track.bpm} BPM`,
+        '#a855f7'
+      );
+      trackBannerMesh.material.needsUpdate = true;
+    }
+
+    function addFloatingButton(label, subLabel, x, y, accent, onClick) {
+      const tex = createTextTexture(label, subLabel, accent);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 0.24),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      mesh.position.set(x, y, 0.02);
+      mesh.userData.onClick = onClick;
+      floatingMenuGroup.add(mesh);
+      floatingButtons.push(mesh);
+      return mesh;
+    }
+
+    // Floating 3D backboard
+    const menuBack = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.78, 1.18),
+      new THREE.MeshBasicMaterial({ color: 0x070b16, transparent: true, opacity: 0.92 })
+    );
+    floatingMenuGroup.add(menuBack);
+
+    // Floating 3D current track display banner
+    trackBannerMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.56, 0.26),
+      new THREE.MeshBasicMaterial({
+        map: createTextTexture('TRACK #2 OF 189', 'Playlist Index 2 • 134 BPM', '#a855f7')
+      })
+    );
+    trackBannerMesh.position.set(0, 0.36, 0.02);
+    floatingMenuGroup.add(trackBannerMesh);
+
+    addFloatingButton('PLAY / RESUME', 'Start slashing blocks', -0.42, 0.04, '#22c55e', () => {
+      startSession(false);
+      setFloatingMenuVisible(false);
+    });
+
+    addFloatingButton('NEXT SONG (#+1)', 'Auto-load next playlist track', 0.42, 0.04, '#3b82f6', () => {
+      stepPlaylist(1);
+      triggerVibration(null, 0.45, 45);
+    });
+
+    addFloatingButton('PREV SONG (#-1)', 'Previous playlist track', -0.42, -0.28, '#f59e0b', () => {
+      stepPlaylist(-1);
+      triggerVibration(null, 0.45, 45);
+    });
+
+    addFloatingButton('RESTART TRACK', 'Reset score & combo', 0.42, -0.28, '#ef4444', () => {
+      startSession(true);
+      setFloatingMenuVisible(false);
+    });
+
+    function setFloatingMenuVisible(vis) {
+      floatingMenuGroup.visible = vis;
+      if (vis) {
+        const forward = new THREE.Vector3(0, 0, -1.65).applyQuaternion(camera.quaternion);
+        floatingMenuGroup.position.copy(camera.position).add(forward);
+        floatingMenuGroup.position.y = Math.max(1.1, camera.position.y - 0.05);
+        floatingMenuGroup.lookAt(camera.position);
+      }
+    }
+
+    // Raycast VR controller triggers against floating 3D menu buttons
+    const raycaster = new THREE.Raycaster();
+    const tempMatrix = new THREE.Matrix4();
+
+    function handleControllerSelect(ctrl) {
+      if (!floatingMenuGroup.visible) return;
+      tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+      raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix).normalize();
+
+      const hits = raycaster.intersectObjects(floatingButtons, false);
+      if (hits.length > 0 && typeof hits[0].object.userData.onClick === 'function') {
+        hits[0].object.userData.onClick();
+      }
+    }
+    controller0.addEventListener('selectstart', () => handleControllerSelect(controller0));
+    controller1.addEventListener('selectstart', () => handleControllerSelect(controller1));
+
+    // =====================================================================
+    // 5. YOUTUBE PLAYLIST AUTO-LOADER & WEB AUDIO SLASH SYNTH
+    // =====================================================================
+    let audioCtx = null;
+    let currentArrayIdx = 0;
+
+    function ensureAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playHitSound(isRight) {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      try {
+        const now = ctxA.currentTime;
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = isRight ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(isRight ? 660 : 480, now);
+        osc.frequency.exponentialRampToValueAtTime(isRight ? 1180 : 880, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      } catch (_) {}
+    }
+
+    function playMissSound() {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      try {
+        const now = ctxA.currentTime;
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.16);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch (_) {}
+    }
+
+    function loadPlaylistArrayIndex(arrIdx) {
+      const total = BEAT_SABER_PLAYLIST.length;
+      currentArrayIdx = ((arrIdx % total) + total) % total;
+      const track = BEAT_SABER_PLAYLIST[currentArrayIdx];
+      if (!track) return;
+
+      playlistSelect.value = String(currentArrayIdx);
+      bpmSelect.value = String(track.bpm);
+      ytPlayerFrame.src = track.embedUrl;
+      statusText.textContent = `Auto-loaded ${track.title} (${track.bpm} BPM).`;
+      updateFloatingTrackBanner(track);
+    }
+
+    function stepPlaylist(delta) {
+      loadPlaylistArrayIndex(currentArrayIdx + delta);
+    }
+
+    // Populate playlist dropdown (#2 through #189) & auto-load index #2 immediately
+    for (let i = 0; i < BEAT_SABER_PLAYLIST.length; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = BEAT_SABER_PLAYLIST[i].title;
+      playlistSelect.appendChild(opt);
+    }
+    loadPlaylistArrayIndex(0);
+
+    playlistSelect.addEventListener('change', () => {
+      const idx = Number(playlistSelect.value);
+      if (!Number.isNaN(idx)) loadPlaylistArrayIndex(idx);
+    });
+
+    document.getElementById('btn-prev-track').addEventListener('click', () => stepPlaylist(-1));
+    document.getElementById('btn-next-track').addEventListener('click', () => stepPlaylist(1));
+
+    // =====================================================================
+    // 6. 3D DIRECTIONAL CUBES, BARRIER WALLS & PARTICLES
+    // =====================================================================
+    const cubes = [];
+    const walls = [];
+    const sparks = [];
+
+    function makeArrowTexture(dirIndex, isRight) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      const baseCol = isRight ? '#2563eb' : '#dc2626';
+      const brightCol = isRight ? '#93c5fd' : '#fca5a5';
+
+      g.fillStyle = baseCol;
+      g.fillRect(0, 0, 256, 256);
+
+      g.strokeStyle = brightCol;
+      g.lineWidth = 14;
+      g.strokeRect(10, 10, 236, 236);
+
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 138px sans-serif';
+      g.fillText(DIR_LABELS[dirIndex] || '↑', 128, 134);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function spawnDirectionalCube(forceRight = null, forceDir = null) {
+      const isRight = forceRight !== null ? forceRight : Math.random() < 0.5;
+      // Red cubes favor left/center-left lanes; Blue cubes favor right/center-right lanes
+      const colPool = isRight ? [1, 2, 3] : [0, 1, 2];
+      const colIdx = colPool[Math.floor(Math.random() * colPool.length)];
+      const rowIdx = Math.floor(Math.random() * ROWS.length);
+      const dir = forceDir !== null ? forceDir : Math.floor(Math.random() * 5);
+
+      const x = COLS[colIdx];
+      const y = ROWS[rowIdx];
+
+      const arrowTex = makeArrowTexture(dir, isRight);
+      const faceMat = new THREE.MeshBasicMaterial({ map: arrowTex });
+      const sideMat = new THREE.MeshStandardMaterial({
+        color: isRight ? COLOR_BLUE : COLOR_RED,
+        roughness: 0.3,
+        metalness: 0.2
+      });
+
+      // Put directional arrow on the front (+Z) and back (-Z) faces
+      const mats = [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), mats);
+      mesh.position.set(x, y, SPAWN_Z);
+      scene.add(mesh);
+
+      cubes.push({
+        mesh,
+        isRight,
+        dir,
+        hit: false,
+        missed: false
+      });
+    }
+
+    function spawnBarrierWall() {
+      const highWall = Math.random() < 0.5;
+      const w = 1.65;
+      const h = highWall ? 0.72 : 1.05;
+      const y = highWall ? 1.85 : 0.55;
+
+      const geo = new THREE.BoxGeometry(w, h, 0.22);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xf43f5e,
+        transparent: true,
+        opacity: 0.45
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const x = (Math.random() - 0.5) * 0.8;
+      mesh.position.set(x, y, SPAWN_Z);
+      scene.add(mesh);
+
+      walls.push({ mesh, hitPlayer: false });
+    }
+
+    function spawnHitSparks(pos, colorHex) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const geo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(pos);
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 4.5,
+          (Math.random() - 0.2) * 4.5,
+          (Math.random() - 0.5) * 4.5
+        );
+        scene.add(m);
+        sparks.push({ mesh: m, vel, life: 0.35 });
+      }
+    }
+
+    // =====================================================================
+    // 7. SCORING, SLASH DETECTION & SESSION FLOW
+    // =====================================================================
+    let playing = false;
+    let score = 0;
+    let combo = 0;
+    let hp = 100;
+    let beatAccum = 0;
+    let spawnCount = 0;
+
+    function refreshHud() {
+      hudScore.textContent = String(score);
+      hudCombo.textContent = `${combo}x`;
+      hudHp.textContent = `${Math.max(0, Math.round(hp))}%`;
+    }
+
+    function clearArenaEntities() {
+      for (const c of cubes) scene.remove(c.mesh);
+      cubes.length = 0;
+      for (const w of walls) scene.remove(w.mesh);
+      walls.length = 0;
+      for (const s of sparks) scene.remove(s.mesh);
+      sparks.length = 0;
+    }
+
+    function registerHit(cube) {
+      cube.hit = true;
+      scene.remove(cube.mesh);
+      combo += 1;
+      const mult = Math.max(1, Math.min(8, 1 + Math.floor(combo / 5)));
+      score += 100 * mult;
+      refreshHud();
+      spawnHitSparks(cube.mesh.position, cube.isRight ? COLOR_BLUE : COLOR_RED);
+      playHitSound(cube.isRight);
+      triggerVibration(cube.isRight ? 'right' : 'left', 0.85, 70);
+    }
+
+    function registerMiss(isRightSaber) {
+      combo = 0;
+      hp = Math.max(0, hp - 10);
+      refreshHud();
+      playMissSound();
+      if (isRightSaber !== undefined) {
+        triggerVibration(isRightSaber ? 'right' : 'left', 0.45, 90);
+      }
+    }
+
+    function checkSaberCubeCollisions(saberObj, isRight, saberVel) {
+      const tip = new THREE.Vector3(0, 0, -0.68).applyMatrix4(saberObj.matrixWorld);
+      const mid = new THREE.Vector3(0, 0, -0.35).applyMatrix4(saberObj.matrixWorld);
+      const swipeDir = saberVel.clone().normalize();
+      const speedMag = saberVel.length();
+
+      for (const c of cubes) {
+        if (c.hit || c.missed) continue;
+        if (c.isRight !== isRight) continue;
+        if (Math.abs(c.mesh.position.z - HIT_Z) > 0.65 &&
+            c.mesh.position.distanceTo(tip) > 0.62 &&
+            c.mesh.position.distanceTo(mid) > 0.52) {
+          continue;
+        }
+
+        const nearTip = c.mesh.position.distanceTo(tip) < 0.62;
+        const nearMid = c.mesh.position.distanceTo(mid) < 0.52;
+        if (!nearTip && !nearMid) continue;
+
+        // Require direction alignment if arrow is directional (0..3) and controller is moving
+        if (c.dir < 4 && speedMag > 0.8) {
+          const expected = DIR_VECTORS[c.dir];
+          if (swipeDir.dot(expected) < 0.15) continue;
+        }
+
+        registerHit(c);
+      }
+    }
+
+    async function startSession(resetStats = true) {
+      ensureAudio();
+      if (resetStats) {
+        score = 0;
+        combo = 0;
+        hp = 100;
+        beatAccum = 0;
+        spawnCount = 0;
+        clearArenaEntities();
+        refreshHud();
+      }
+
+      if (!ytPlayerFrame.src) {
+        loadPlaylistArrayIndex(currentArrayIdx);
+      }
+
+      overlayMenu.classList.add('hidden');
+      playing = true;
+    }
+
+    // Desktop mouse/touch & keyboard slash support
+    let isDragging = false;
+    let lastPtr = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!playing) return;
+      isDragging = true;
+      lastPtr = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!playing || !isDragging) return;
+      const dx = e.clientX - lastPtr.x;
+      const dy = e.clientY - lastPtr.y;
+      lastPtr = { x: e.clientX, y: e.clientY };
+      if (Math.hypot(dx, dy) < 6) return;
+
+      const isRight = e.clientX >= window.innerWidth * 0.5;
+      const saber = isRight ? rightSaber : leftSaber;
+      saber.position.set(
+        ((e.clientX / window.innerWidth) - 0.5) * 2.4,
+        1.65 - ((e.clientY / window.innerHeight) - 0.5) * 1.6,
+        0.35
+      );
+      saber.rotation.set(-dy * 0.01, dx * 0.01, 0);
+
+      for (const c of cubes) {
+        if (c.hit || c.missed) continue;
+        if (c.isRight !== isRight) continue;
+        if (c.mesh.position.z > -6.5) {
+          registerHit(c);
+          break;
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'm' || k === 'tab') {
+        e.preventDefault();
+        if (renderer.xr.isPresenting) {
+          setFloatingMenuVisible(!floatingMenuGroup.visible);
+        } else {
+          overlayMenu.classList.toggle('hidden');
+          playing = overlayMenu.classList.contains('hidden');
+        }
+        return;
+      }
+      if (!playing) return;
+
+      if (k === 'q' || k === 'a' || k === 'z') {
+        const target = cubes.find(c => !c.hit && !c.missed && !c.isRight && c.mesh.position.z > -8);
+        if (target) registerHit(target);
+      } else if (k === 'e' || k === 'd' || k === 'c') {
+        const target = cubes.find(c => !c.hit && !c.missed && c.isRight && c.mesh.position.z > -8);
+        if (target) registerHit(target);
+      }
+    });
+
+    document.getElementById('btn-start-3d').addEventListener('click', () => startSession(true));
+    document.getElementById('btn-toggle-menu').addEventListener('click', () => {
+      if (renderer.xr.isPresenting) {
+        setFloatingMenuVisible(!floatingMenuGroup.visible);
+      } else {
+        overlayMenu.classList.remove('hidden');
+        playing = false;
+      }
+    });
+
+    document.getElementById('btn-enter-vr').addEventListener('click', async () => {
+      ensureAudio();
+      if (!navigator.xr) {
+        statusText.textContent = 'WebXR not detected — open this page in your VR headset browser.';
+        return;
+      }
+      try {
+        const ok = await navigator.xr.isSessionSupported('immersive-vr');
+        if (!ok) {
+          statusText.textContent = 'Immersive VR headset session not available on this device.';
+          return;
+        }
+        const session = await navigator.xr.requestSession('immersive-vr', {
+          optionalFeatures: ['local-floor', 'bounded-floor']
+        });
+        await renderer.xr.setSession(session);
+        overlayMenu.classList.add('hidden');
+        setFloatingMenuVisible(true);
+        startSession(true);
+        session.addEventListener('end', () => {
+          setFloatingMenuVisible(false);
+          overlayMenu.classList.remove('hidden');
+          playing = false;
+        });
+      } catch (err) {
+        statusText.textContent = `VR session error: ${err.message}`;
+      }
+    });
+
+    // =====================================================================
+    // 8. MAIN 3D RENDER & GAME LOOP
+    // =====================================================================
+    const clock = new THREE.Clock();
+
+    function updateControllersAndSabers(dt) {
+      if (!renderer.xr.isPresenting && !isDragging) {
+        leftSaber.position.set(-0.55, 1.25, 0.45);
+        leftSaber.rotation.set(-0.4, 0.15, 0.2);
+        rightSaber.position.set(0.55, 1.25, 0.45);
+        rightSaber.rotation.set(-0.4, -0.15, -0.2);
+      }
+
+      const curPos = new THREE.Vector3();
+      for (const item of xrControllers) {
+        if (!item.ctrl.visible) continue;
+        item.ctrl.getWorldPosition(curPos);
+        if (dt > 0) {
+          item.vel.subVectors(curPos, item.prevPos).divideScalar(dt);
+        }
+        item.prevPos.copy(curPos);
+
+        const isRight = item.handedness === 'right';
+        const targetSaber = isRight ? rightSaber : leftSaber;
+        targetSaber.position.copy(curPos);
+        targetSaber.quaternion.copy(item.ctrl.quaternion);
+
+        if (playing) {
+          checkSaberCubeCollisions(targetSaber, isRight, item.vel);
+        }
+      }
+    }
+
+    function stepWorld(dt) {
+      const bpm = Number(bpmSelect.value) || 128;
+      const speedMult = Number(speedSelect.value) || 1.0;
+      const travelSpeed = 14.5 * speedMult;
+
+      beatAccum += dt;
+      const beatSec = 60 / bpm;
+      if (beatAccum >= beatSec) {
+        beatAccum -= beatSec;
+        spawnDirectionalCube();
+        spawnCount += 1;
+        if (spawnCount % 14 === 0) spawnBarrierWall();
+      }
+
+      // Move cubes forward
+      for (let i = cubes.length - 1; i >= 0; i--) {
+        const c = cubes[i];
+        c.mesh.position.z += travelSpeed * dt;
+        if (!c.hit && !c.missed && c.mesh.position.z > HIT_Z + 0.85) {
+          c.missed = true;
+          scene.remove(c.mesh);
+          registerMiss(c.isRight);
+        }
+        if (c.hit || c.missed || c.mesh.position.z > 3.0) {
+          cubes.splice(i, 1);
+        }
+      }
+
+      // Move barrier walls forward
+      for (let i = walls.length - 1; i >= 0; i--) {
+        const w = walls[i];
+        w.mesh.position.z += travelSpeed * dt;
+
+        // Check if player head/body intersects wall near z=0
+        if (!w.hitPlayer && Math.abs(w.mesh.position.z - HIT_Z) < 0.35) {
+          const headX = camera.position.x;
+          const headY = camera.position.y;
+          const halfW = w.mesh.geometry.parameters.width * 0.5;
+          const halfH = w.mesh.geometry.parameters.height * 0.5;
+          const insideX = Math.abs(headX - w.mesh.position.x) < halfW;
+          const insideY = Math.abs(headY - w.mesh.position.y) < halfH;
+          if (insideX && insideY) {
+            w.hitPlayer = true;
+            registerMiss();
+            triggerVibration(null, 0.9, 140);
+          }
+        }
+
+        if (w.mesh.position.z > 3.0) {
+          scene.remove(w.mesh);
+          walls.splice(i, 1);
+        }
+      }
+
+      // Update sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.mesh.position.addScaledVector(s.vel, dt);
+        s.vel.y -= 9.8 * dt;
+        s.life -= dt;
+        if (s.life <= 0) {
+          scene.remove(s.mesh);
+          sparks.splice(i, 1);
+        }
+      }
+    }
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateControllersAndSabers(dt);
+      if (playing) {
+        stepWorld(dt);
+      }
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

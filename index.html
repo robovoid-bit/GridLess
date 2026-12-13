@@ -1,1017 +1,775 @@
 <html lang="en"><head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GRIDLESS — Unreal-Style Browser 3D Engine &amp; Arcade</title>
-<style>
-  :root {
-    --bg-0: #090b0f;
-    --bg-1: #10141c;
-    --bg-2: #161c27;
-    --bg-3: #1e2635;
-    --border: #283246;
-    --border-hi: #3b4b6b;
-    --text-0: #f3f6fc;
-    --text-1: #a4b1c7;
-    --text-2: #687691;
-    --accent: #00a8ff;
-    --accent-2: #7c4dff;
-    --green: #10b981;
-    --amber: #f59e0b;
-    --red: #ef4444;
-    --radius: 10px;
-    --font: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
-    --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Gridless — VR Game Hub</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: #0e131f;
+      --card: #141b2c;
+      --border: #25314d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --amber: #f59e0b;
+      --green: #22c55e;
+    }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    background: var(--bg-0);
-    color: var(--text-0);
-    font-family: var(--font);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-  /* Top Unreal/Epic Style Nav */
-  header.topbar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    height: 58px;
-    background: rgba(11, 14, 20, 0.92);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    gap: 16px;
-  }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    color: var(--text-0);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    font-size: 15px;
-  }
+    /* =====================================================================
+       PORTAL LOBBY VIEW
+       ===================================================================== */
+    #portal-view {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
+                  radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.12), transparent 45%),
+                  var(--bg);
+      padding-bottom: 48px;
+    }
 
-  .brand-badge {
-    width: 32px;
-    height: 32px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid;
-    place-items: center;
-    font-weight: 900;
-    font-size: 16px;
-    box-shadow: 0 0 20px rgba(0, 168, 255, 0.35);
-  }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 24px;
+      background: rgba(14, 19, 31, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
 
-  .brand-tag {
-    font-size: 10px;
-    font-family: var(--mono);
-    background: var(--bg-3);
-    border: 1px solid var(--border-hi);
-    color: var(--accent);
-    padding: 2px 6px;
-    border-radius: 4px;
-    letter-spacing: 0.06em;
-  }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
 
-  nav.nav-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+    .brand span {
+      color: var(--cyan);
+    }
 
-  nav.nav-links a, nav.nav-links button {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-1);
-    text-decoration: none;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 7px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: 0.15s ease;
-    text-transform: uppercase;
-  }
+    .vr-pill {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
 
-  nav.nav-links a:hover, nav.nav-links button:hover {
-    color: var(--text-0);
-    background: var(--bg-2);
-    border-color: var(--border);
-  }
+    .search-wrap {
+      flex: 1;
+      max-width: 340px;
+      min-width: 200px;
+    }
 
-  .nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+    .search-wrap input {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #080b12;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
 
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: 1px solid var(--border-hi);
-    background: var(--bg-2);
-    color: var(--text-0);
-    padding: 9px 16px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.15s ease;
-  }
+    .search-wrap input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
 
-  .btn:hover { background: var(--bg-3); transform: translateY(-1px); }
-  .btn-primary {
-    background: linear-gradient(135deg, #0095ff, #0066ff);
-    border-color: #38bdf8;
-    color: #fff;
-    box-shadow: 0 4px 18px rgba(0, 149, 255, 0.3);
-  }
-  .btn-primary:hover {
-    background: linear-gradient(135deg, #1aa3ff, #1a75ff);
-    box-shadow: 0 6px 24px rgba(0, 149, 255, 0.45);
-  }
-  .btn-sm { padding: 6px 11px; font-size: 12px; }
-  .btn-danger { border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-  .btn-danger:hover { background: rgba(239,68,68,0.18); border-color: var(--red); }
+    .container {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 24px 20px 0;
+    }
 
-  /* Hero Banner */
-  .hero {
-    position: relative;
-    padding: 54px 24px 44px;
-    max-width: 1340px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1.25fr 0.95fr;
-    gap: 28px;
-    align-items: center;
-  }
+    .hero-box {
+      background: linear-gradient(125deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
 
-  @media (max-width: 960px) {
-    .hero { grid-template-columns: 1fr; }
-  }
+    .hero-box h1 {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
 
-  .hero-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--accent);
-    background: rgba(0, 168, 255, 0.1);
-    border: 1px solid rgba(0, 168, 255, 0.3);
-    padding: 5px 10px;
-    border-radius: 999px;
-    margin-bottom: 16px;
-  }
+    .hero-box p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 620px;
+    }
 
-  .pulse-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-  }
+    .vr-tip {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #bae6fd;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      padding: 9px 13px;
+      border-radius: 12px;
+      line-height: 1.45;
+    }
 
-  .hero h1 {
-    font-size: clamp(32px, 4.4vw, 52px);
-    line-height: 1.07;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    margin-bottom: 16px;
-  }
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
 
-  .hero h1 span {
-    background: linear-gradient(90deg, #38bdf8, #818cf8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
+    .filter-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
 
-  .hero p {
-    color: var(--text-1);
-    font-size: 15px;
-    line-height: 1.6;
-    max-width: 610px;
-    margin-bottom: 24px;
-  }
+    .filter-btn:hover {
+      border-color: var(--cyan);
+    }
 
-  .hero-cta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 22px;
-  }
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      color: #7dd3fc;
+    }
 
-  .hero-specs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-2);
-  }
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
 
-  .hero-specs span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
+    .game-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
 
-  /* Live Preview Viewport Card in Hero */
-  .hero-preview {
-    background: var(--bg-1);
-    border: 1px solid var(--border-hi);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
-  }
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
 
-  .preview-bar {
-    background: var(--bg-2);
-    border-bottom: 1px solid var(--border);
-    padding: 9px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-1);
-  }
+    .game-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      background: #0b101b;
+    }
 
-  .dots { display: flex; gap: 6px; }
-  .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; background: var(--border-hi); }
-  .dots i:first-child { background: #ef4444; }
-  .dots i:nth-child(2) { background: #f59e0b; }
-  .dots i:nth-child(3) { background: #10b981; }
+    .game-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
 
-  #heroCanvas {
-    width: 100%;
-    height: 270px;
-    display: block;
-    background: radial-gradient(circle at 50% 35%, #16233b 0%, #090c12 100%);
-  }
+    .game-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
-  .preview-footer {
-    padding: 10px 14px;
-    background: var(--bg-1);
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    color: var(--text-1);
-  }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.16);
+      color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
 
-  /* Main Container */
-  main {
-    max-width: 1340px;
-    margin: 0 auto;
-    padding: 10px 24px 80px;
-  }
+    .tag.vr {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
 
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 36px 0 18px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-  }
+    .game-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+    }
 
-  .section-head h2 {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+    .game-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+      flex: 1;
+    }
 
-  .section-head p {
-    font-size: 13px;
-    color: var(--text-2);
-  }
+    .play-cta {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13.5px;
+      text-align: center;
+    }
 
-  /* Game Cards Grid */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 18px;
-  }
+    /* =====================================================================
+       ACTIVE GAME STAGE + FLOATING IN-GAME / IN-VR SWITCHER MENU
+       ===================================================================== */
+    #stage-view {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: #05070c;
+      display: none;
+      flex-direction: column;
+    }
 
-  .card {
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  }
+    #stage-view.open {
+      display: flex;
+    }
 
-  .card:hover {
-    transform: translateY(-3px);
-    border-color: var(--accent);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  }
+    #game-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #05070c;
+    }
 
-  .card-thumb {
-    height: 148px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 52px;
-    background: linear-gradient(135deg, #131c2e, #0c111d);
-    border-bottom: 1px solid var(--border);
-    overflow: hidden;
-  }
+    /* Floating corner trigger button so you can open the game menu at any time */
+    #switcher-fab {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(10, 15, 26, 0.88);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
 
-  .card-thumb .grid-bg {
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
+    #switcher-fab:hover {
+      transform: scale(1.03);
+      background: rgba(15, 23, 42, 0.96);
+    }
 
-  .card-badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 5px;
-    background: rgba(9, 11, 15, 0.82);
-    border: 1px solid var(--border-hi);
-    color: var(--accent);
-    text-transform: uppercase;
-  }
+    #switcher-fab .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
 
-  .card-fps {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    font-family: var(--mono);
-    font-size: 10px;
-    padding: 3px 7px;
-    border-radius: 5px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    color: #6ee7b7;
-  }
+    /* In-Game / In-VR Game Switcher Drawer / Modal */
+    #switcher-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(5, 8, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
 
-  .card-body {
-    padding: 16px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+    #switcher-drawer.open {
+      display: flex;
+    }
 
-  .card-title {
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--text-0);
-  }
+    .switcher-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+    }
 
-  .card-desc {
-    font-size: 13px;
-    color: var(--text-1);
-    line-height: 1.45;
-    flex: 1;
-  }
+    .switcher-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-  .card-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 10px;
-    margin-top: 4px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text-2);
-  }
+    .switcher-head h2 {
+      font-size: 19px;
+      font-weight: 900;
+    }
 
-  .card-actions {
-    display: flex;
-    gap: 6px;
-  }
+    .switcher-head small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
 
-  .empty-state {
-    background: var(--bg-1);
-    border: 1px dashed var(--border-hi);
-    border-radius: 12px;
-    padding: 32px 20px;
-    text-align: center;
-    color: var(--text-1);
-    grid-column: 1 / -1;
-  }
+    .head-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-  /* Fullscreen Embedded Game Player Overlay */
-  #playerOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: #05070a;
-    display: none;
-    flex-direction: column;
-  }
+    .btn-ghost {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #151d2e;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
-  #playerOverlay.active { display: flex; }
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+    }
 
-  .player-bar {
-    height: 48px;
-    background: var(--bg-1);
-    border-bottom: 1px solid var(--border);
-    padding: 0 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
+    .btn-lobby {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--amber);
+      color: #111827;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
-  .player-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+    .switcher-list {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+      padding-right: 4px;
+    }
 
-  .player-controls-hint {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-1);
-    background: var(--bg-2);
-    padding: 4px 10px;
-    border-radius: 5px;
-    border: 1px solid var(--border);
-  }
+    .switch-item {
+      text-align: left;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: 0.14s;
+    }
 
-  #gameFrame {
-    flex: 1;
-    width: 100%;
-    border: none;
-    background: #000;
-  }
+    .switch-item:hover {
+      border-color: var(--cyan);
+    }
 
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 150;
-    background: rgba(3, 5, 8, 0.78);
-    backdrop-filter: blur(6px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
+    .switch-item.current {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.1);
+    }
 
-  .modal-backdrop.active { display: flex; }
+    .switch-item .s-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
 
-  .modal {
-    background: var(--bg-1);
-    border: 1px solid var(--border-hi);
-    border-radius: 14px;
-    max-width: 520px;
-    width: 100%;
-    padding: 24px;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-  }
+    .switch-item .s-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
 
-  .modal h3 { font-size: 20px; margin-bottom: 8px; }
-  .modal p { font-size: 13px; color: var(--text-1); line-height: 1.55; margin-bottom: 18px; }
-  .modal-links { display: grid; gap: 10px; margin-bottom: 18px; }
+    .switch-item .s-badge {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #86efac;
+    }
 
-  footer {
-    border-top: 1px solid var(--border);
-    padding: 24px;
-    text-align: center;
-    color: var(--text-2);
-    font-size: 12px;
-  }
-</style>
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 14px 16px;
+      }
+      .hero-box {
+        padding: 18px;
+      }
+      .games-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
-
-<header class="topbar">
-  <a href="index.html" class="brand">
-    <div class="brand-badge">G</div>
-    <span>GRIDLESS</span>
-    <span class="brand-tag">UE5 / UEFN WEB ENGINE</span>
-  </a>
-
-  <nav class="nav-links">
-    <a href="#games">Games</a>
-    <a href="#worlds">3D Worlds</a>
-    <a href="#made-by-you">Made By You</a>
-    <a href="editor.html">Create</a>
-    <button type="button" onclick="openPublishModal()">Publish / Contact</button>
-  </nav>
-
-  <div class="nav-actions">
-    <label class="btn btn-sm" title="Load a standalone .html or project.gridless.json file to play">
-      📂 Load File
-      <input type="file" id="quickLoadInput" accept=".html,.json" hidden="" onchange="handleQuickLoad(event)">
-    </label>
-    <a href="editor.html" class="btn btn-primary btn-sm">⚡ Launch Editor</a>
-  </div>
-</header>
-
-<section class="hero">
-  <div>
-    <div class="hero-kicker">
-      <span class="pulse-dot"></span>
-      CHROMEBOOK BOOSTED • FRUSTUM + DISTANCE CULLING • STANDALONE HTML EXPORT
-    </div>
-    <h1>Build Real 3D Games in Your Browser. <span>UEFN-Style.</span></h1>
-    <p>
-      Design levels with Unreal-style viewports, transform gizmos, PBR lighting, physics triggers, and custom <code>.glb / .gltf / .stl</code> models. Auto-save straight to your local folder or export a single self-contained <code>.html</code> game that runs at 60 FPS on Chromebooks.
-    </p>
-    <div class="hero-cta">
-      <a href="editor.html" class="btn btn-primary">🚀 Open UEFN Level Editor</a>
-      <button type="button" class="btn" onclick="launchBuiltInDemo('dino')">▶ Play 3D Dino Runner</button>
-      <button type="button" class="btn" onclick="openPublishModal()">📤 Submit a Game</button>
-    </div>
-    <div class="hero-specs">
-      <span>✔ Frustum + Squared-Distance Culling</span>
-      <span>✔ File System Access Auto-Save</span>
-      <span>✔ 1st &amp; 3rd Person Controller</span>
-      <span>✔ Zero-Install Standalone .HTML</span>
-    </div>
-  </div>
-
-  <div class="hero-preview">
-    <div class="preview-bar">
-      <div class="dots"><i></i><i></i><i></i></div>
-      <span>VIEWPORT PREVIEW • PERSPECTIVE • LIT</span>
-      <span style="color:#10b981;">60 FPS</span>
-    </div>
-    <canvas id="heroCanvas" width="600" height="405"></canvas>
-    <div class="preview-footer">
-      <span>Live WebGL Viewport &amp; Grid Culling Preview</span>
-      <a href="editor.html" style="color:var(--accent); text-decoration:none; font-weight:700;">Edit Scene →</a>
-    </div>
-  </div>
-</section>
-
-<main>
-  <!-- SECTION 1: FEATURED GAMES -->
-  <div class="section-head" id="games">
-    <div>
-      <h2>🎮 Featured Games</h2>
-      <p>Reviewed &amp; hosted standalone games optimized for Chromebook, Windows, and Mac.</p>
-    </div>
-  </div>
-  <div class="grid" id="featuredGamesGrid">
-    <article class="card">
-      <div class="card-thumb">
-        <div class="grid-bg"></div>
-        <span class="card-badge">3D Runner</span>
-        <span class="card-fps">60 FPS</span>
-        <span style="position:relative; z-index:1;">🦖</span>
+  <!-- =====================================================================
+       1. MAIN PORTAL LOBBY
+       ===================================================================== -->
+  <div id="portal-view">
+    <header class="topbar">
+      <div class="brand">Grid<span>less</span> <span class="vr-pill">VR Only</span></div>
+      <div class="search-wrap">
+        <input id="search-input" type="search" placeholder="Search VR games..." autocomplete="off">
       </div>
-      <div class="card-body">
-        <div class="card-title">3D Dino Runner</div>
-        <div class="card-desc">Fast-paced 3D obstacle runner with jump buffering, increasing speed waves, and frustum culling for low-end Chromebooks.</div>
-        <div class="card-meta">
-          <span>By <strong>Gridless</strong></span>
-          <div class="card-actions">
-            <button class="btn btn-primary btn-sm" onclick="launchBuiltInDemo('dino')">▶ Play</button>
+    </header>
+
+    <div class="container">
+      <section class="hero-box">
+        <div>
+          <h1>Gridless VR Hub</h1>
+          <p>
+            VR-only game hub. Launch any VR game right inside the portal, and press <strong>Tab</strong> / <strong>M</strong> or tap the <strong>Games</strong> button anytime to switch VR games.
+          </p>
+          <div class="vr-tip">
+            <strong>Meta Quest / WebXR Tip:</strong> Pick a VR game, then tap its in-game <em>Enter VR / MR</em> button. Open the <strong>Games</strong> menu anytime to switch titles or return to Gridless.
           </div>
         </div>
-      </div>
-    </article>
+      </section>
 
-    <article class="card">
-      <div class="card-thumb">
-        <div class="grid-bg"></div>
-        <span class="card-badge">Arena</span>
-        <span class="card-fps">60 FPS</span>
-        <span style="position:relative; z-index:1;">⚡</span>
+      <div class="filter-row">
+        <button type="button" class="filter-btn active" data-category="all">All VR Games</button>
+        <button type="button" class="filter-btn" data-category="vr">Full VR</button>
+        <button type="button" class="filter-btn" data-category="mr">Mixed Reality (MR)</button>
       </div>
-      <div class="card-body">
-        <div class="card-title">Neon Cyber Gauntlet</div>
-        <div class="card-desc">Dodge laser hazards, hit jump pads, and collect energy cores across a floating cyber obstacle course.</div>
-        <div class="card-meta">
-          <span>By <strong>Gridless</strong></span>
-          <div class="card-actions">
-            <button class="btn btn-primary btn-sm" onclick="launchBuiltInDemo('gauntlet')">▶ Play</button>
-          </div>
+
+      <div class="games-grid" id="games-grid"><article class="game-card"><img class="game-thumb" loading="lazy" alt="Spray Paint MR &amp; VR" src="https://placehold.co/600x375/0f172a/38bdf8?text=SPRAY+PAINT+VR"><div class="game-body"><div class="game-tags"><span class="tag vr">VR Ready</span></div><div class="game-title">Spray Paint MR &amp; VR</div><p class="game-desc">Passthrough MR &amp; full VR spray paint studio with analog trigger, drips &amp; wrist menu.</p><div class="play-cta">Launch Game</div></div></article></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. FULLSCREEN GAME STAGE + FLOATING SWITCHER MENU
+       ===================================================================== -->
+  <div id="stage-view">
+    <button type="button" id="switcher-fab" title="Switch Games (Tab or M)">
+      <span class="dot"></span>
+      <span id="fab-label">Games Menu</span>
+    </button>
+
+    <iframe id="game-frame" allow="xr-spatial-tracking; gyroscope; accelerometer; gamepad; autoplay; fullscreen" allowfullscreen=""></iframe>
+  </div>
+
+  <div id="switcher-drawer" role="dialog" aria-modal="true" aria-labelledby="switcher-title">
+    <div class="switcher-card">
+      <div class="switcher-head">
+        <div>
+          <h2 id="switcher-title">Switch Game</h2>
+          <small>Playing: <strong id="current-game-name">—</strong> • Press Esc or Tab to close</small>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn-ghost" id="btn-reload-game">Restart Game</button>
+          <button type="button" class="btn-lobby" id="btn-back-lobby">Portal Lobby</button>
+          <button type="button" class="btn-ghost" id="btn-close-switcher">Resume</button>
         </div>
       </div>
-    </article>
-  </div>
 
-  <!-- SECTION 2: 3D WORLDS & DEMOS -->
-  <div class="section-head" id="worlds">
-    <div>
-      <h2>🌍 3D Worlds &amp; Demos</h2>
-      <p>Maps, obbies, and UEFN device showcases you can play or open directly inside the editor.</p>
+      <div class="switcher-list" id="switcher-list"></div>
     </div>
   </div>
-  <div class="grid" id="worldsGrid">
-    <article class="card">
-      <div class="card-thumb">
-        <div class="grid-bg"></div>
-        <span class="card-badge">Obby</span>
-        <span class="card-fps">60 FPS</span>
-        <span style="position:relative; z-index:1;">🏙️</span>
-      </div>
-      <div class="card-body">
-        <div class="card-title">Skyline Obby</div>
-        <div class="card-desc">Jump across floating rooftop platforms with checkpoints, bounce pads, and dynamic view-distance culling.</div>
-        <div class="card-meta">
-          <span>By <strong>Community</strong></span>
-          <div class="card-actions">
-            <a href="editor.html?preset=obby" class="btn btn-sm">🛠 Remix</a>
-            <button class="btn btn-primary btn-sm" onclick="launchBuiltInDemo('obby')">▶ Play</button>
-          </div>
-        </div>
-      </div>
-    </article>
 
-    <article class="card">
-      <div class="card-thumb">
-        <div class="grid-bg"></div>
-        <span class="card-badge">Template</span>
-        <span class="card-fps">60 FPS</span>
-        <span style="position:relative; z-index:1;">🏝️</span>
-      </div>
-      <div class="card-body">
-        <div class="card-title">UEFN Starter Island</div>
-        <div class="card-desc">Classic grid starter island with spawn pad, collectible coins, moving platform, and victory goal.</div>
-        <div class="card-meta">
-          <span>By <strong>Gridless</strong></span>
-          <div class="card-actions">
-            <a href="editor.html?preset=island" class="btn btn-sm">🛠 Remix</a>
-            <button class="btn btn-primary btn-sm" onclick="launchBuiltInDemo('island')">▶ Play</button>
-          </div>
-        </div>
-      </div>
-    </article>
-  </div>
-
-  <!-- SECTION 3: MADE BY YOU -->
-  <div class="section-head" id="made-by-you">
-    <div>
-      <h2>🛠️ Made By You</h2>
-      <p>Games saved to your browser portal from the 3D Editor. Play instantly, re-open in Editor, or export to standalone HTML.</p>
-    </div>
-    <a href="editor.html" class="btn btn-sm">+ New Project</a>
-  </div>
-  <div class="grid" id="madeByYouGrid">
-      <div class="empty-state">
-        <div style="font-size:32px; margin-bottom:8px;">🎮</div>
-        <strong style="color:var(--text-0); display:block; margin-bottom:4px;">No saved portal games yet</strong>
-        <span style="font-size:13px;">Open the 3D Editor and click <strong>"Save to Portal"</strong> to publish your creation right here.</span>
-      </div></div>
-</main>
-
-<!-- FULLSCREEN PLAYER OVERLAY -->
-<div id="playerOverlay">
-  <div class="player-bar">
-    <div class="player-info">
-      <button class="btn btn-sm" onclick="closePlayer()">◀ Back to Portal</button>
-      <strong id="playerTitle" style="font-size:14px;">Game Title</strong>
-    </div>
-    <div class="player-controls-hint">WASD / Arrows: Move • Shift: Sprint • Space: Jump • Mouse: Look • R: Respawn</div>
-    <button class="btn btn-sm" onclick="toggleFullscreen()">⛶ Fullscreen</button>
-  </div>
-  <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>
-</div>
-
-<!-- PUBLISH MODAL -->
-<div class="modal-backdrop" id="publishModal" onclick="if(event.target===this) closePublishModal()">
-  <div class="modal">
-    <h3>Publish to Gridless</h3>
-    <p>
-      Export your game as a single self-contained <code>.html</code> file from the 3D Editor, then send it over for review to get added to the main Games grid.
-    </p>
-    <div class="modal-links">
-      <a class="btn btn-primary" href="mailto:?subject=Gridless%20Game%20Submission&amp;body=Attach%20your%20exported%20.html%20game%20file%20here!" target="_blank">✉️ Send File via Gmail / Email</a>
-      <a class="btn" href="editor.html">⚡ Open 3D Editor to Export .HTML</a>
-    </div>
-    <button class="btn btn-sm" style="width:100%;" onclick="closePublishModal()">Close</button>
-  </div>
-</div>
-
-<footer>
-  GRIDLESS 3D ENGINE • Built for fast browser game creation on Chromebook, Windows &amp; Mac.
-</footer>
-
-<script>
-// 1. Lightweight Hero Canvas 3D Wireframe/Grid Animation (Zero external dependencies needed for hero)
-(function initHeroCanvas() {
-  const canvas = document.getElementById('heroCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let w, h, t = 0;
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    w = canvas.width = rect.width * dpr;
-    h = canvas.height = rect.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  function project(x, y, z, cw, ch) {
-    const fov = 340;
-    const dz = z + 7;
-    if (dz <= 0.1) return null;
-    const scale = fov / dz;
-    return { x: cw / 2 + x * scale, y: ch / 2 - y * scale, s: scale };
-  }
-
-  function draw() {
-    t += 0.016;
-    const cw = canvas.getBoundingClientRect().width;
-    const ch = canvas.getBoundingClientRect().height;
-    ctx.clearRect(0, 0, cw, ch);
-
-    // Horizon glow
-    const grad = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 10, cw * 0.5, ch * 0.45, cw * 0.55);
-    grad.addColorStop(0, 'rgba(0, 168, 255, 0.18)');
-    grad.addColorStop(1, 'rgba(9, 12, 18, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Perspective Grid
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-    ctx.lineWidth = 1;
-    const offset = (t * 2) % 1;
-    for (let z = 0; z < 16; z++) {
-      const gz = z - offset;
-      const p1 = project(-12, -1.6, gz, cw, ch);
-      const p2 = project(12, -1.6, gz, cw, ch);
-      if (p1 && p2) {
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
+  <script>
+    // =======================================================================
+    // HOW TO ADD MORE VR GAMES TO THIS PORTAL:
+    // Just add a new VR game object to the GAMES array below!
+    //
+    // Fields:
+    //   id:       unique short name (e.g. 'paint', 'arena-vr')
+    //   title:    display title shown on cards & in the switcher menu
+    //   url:      your VR HTML file in the repo (e.g. 'paint.html') OR VR URL
+    //   category: 'vr' or 'mr'
+    //   desc:     short 1-line description
+    //   thumb:    optional image URL (if empty, a clean SVG card artwork is used)
+    // =======================================================================
+    const GAMES = [
+      {
+        id: 'spray-paint-vr',
+        title: 'Spray Paint MR & VR',
+        url: 'paint.html',
+        category: 'vr',
+        desc: 'Passthrough MR & full VR spray paint studio with analog trigger, drips & wrist menu.',
+        thumb: 'https://placehold.co/600x375/0f172a/38bdf8?text=SPRAY+PAINT+VR'
       }
-    }
-    for (let x = -12; x <= 12; x += 1.5) {
-      const p1 = project(x, -1.6, 0, cw, ch);
-      const p2 = project(x, -1.6, 16, cw, ch);
-      if (p1 && p2) {
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      }
-    }
-
-    // Rotating 3D Cube Actor
-    const angle = t * 0.9;
-    const bob = Math.sin(t * 2.4) * 0.25;
-    const verts = [
-      [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-      [-1, -1,  1], [1, -1,  1], [1, 1,  1], [-1, 1,  1]
-    ].map(([vx, vy, vz]) => {
-      const rx = vx * Math.cos(angle) - vz * Math.sin(angle);
-      const rz = vx * Math.sin(angle) + vz * Math.cos(angle);
-      return project(rx * 1.15, vy * 1.15 + 0.35 + bob, rz * 1.15 + 1.5, cw, ch);
-    });
-
-    const edges = [
-      [0,1],[1,2],[2,3],[3,0],
-      [4,5],[5,6],[6,7],[7,4],
-      [0,4],[1,5],[2,6],[3,7]
     ];
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    edges.forEach(([a, b]) => {
-      if (verts[a] && verts[b]) {
-        ctx.beginPath();
-        ctx.moveTo(verts[a].x, verts[a].y);
-        ctx.lineTo(verts[b].x, verts[b].y);
-        ctx.stroke();
+    // =======================================================================
+    // STATE & DOM REFERENCES
+    // =======================================================================
+    const portalView = document.getElementById('portal-view');
+    const stageView = document.getElementById('stage-view');
+    const gameFrame = document.getElementById('game-frame');
+    const gamesGrid = document.getElementById('games-grid');
+    const switcherDrawer = document.getElementById('switcher-drawer');
+    const switcherList = document.getElementById('switcher-list');
+    const searchInput = document.getElementById('search-input');
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let currentGame = null;
+
+    function makeFallbackThumb(title) {
+      const safe = String(title || 'VR').replace(/[<&>]/g, '').slice(0, 14).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 375">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#9333ea"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="375" fill="url(#bg)"/>
+        <rect x="24" y="24" width="552" height="327" rx="20" fill="rgba(7,9,15,0.55)"/>
+        <text x="300" y="198" font-family="system-ui,sans-serif" font-size="38" font-weight="900" fill="#ffffff" text-anchor="middle">${safe}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // =======================================================================
+    // PORTAL GRID RENDERING
+    // =======================================================================
+    function renderPortalCards() {
+      gamesGrid.innerHTML = '';
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = GAMES.filter((g) => {
+        const matchesCat = activeCategory === 'all' || g.category === activeCategory;
+        const matchesText =
+          !q ||
+          g.title.toLowerCase().includes(q) ||
+          g.desc.toLowerCase().includes(q);
+        return matchesCat && matchesText;
+      });
+
+      if (filtered.length === 0) {
+        gamesGrid.innerHTML = '<p style="color:#94a3b8;grid-column:1/-1;">No matching games found.</p>';
+        return;
+      }
+
+      for (const game of filtered) {
+        const card = document.createElement('article');
+        card.className = 'game-card';
+
+        const img = document.createElement('img');
+        img.className = 'game-thumb';
+        img.loading = 'lazy';
+        img.alt = game.title;
+        img.src = game.thumb || makeFallbackThumb(game.title);
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = makeFallbackThumb(game.title);
+        };
+
+        const body = document.createElement('div');
+        body.className = 'game-body';
+
+        const tags = document.createElement('div');
+        tags.className = 'game-tags';
+        const catTag = document.createElement('span');
+        catTag.className = 'tag vr';
+        catTag.textContent = game.category === 'mr' ? 'Mixed Reality' : 'VR Ready';
+        tags.appendChild(catTag);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'game-title';
+        titleEl.textContent = game.title;
+
+        const descEl = document.createElement('p');
+        descEl.className = 'game-desc';
+        descEl.textContent = game.desc;
+
+        const cta = document.createElement('div');
+        cta.className = 'play-cta';
+        cta.textContent = 'Launch Game';
+
+        body.append(tags, titleEl, descEl, cta);
+        card.append(img, body);
+        card.addEventListener('click', () => launchGame(game));
+        gamesGrid.appendChild(card);
+      }
+    }
+
+    // =======================================================================
+    // GAME LAUNCH & IN-GAME SWITCHER MENU
+    // =======================================================================
+    function launchGame(game) {
+      if (!game || !game.url) return;
+      currentGame = game;
+      closeSwitcher();
+
+      document.getElementById('fab-label').textContent = 'Games';
+      document.getElementById('current-game-name').textContent = game.title;
+
+      stageView.classList.add('open');
+      portalView.style.display = 'none';
+      gameFrame.src = game.url;
+      renderSwitcherList();
+    }
+
+    function returnToLobby() {
+      closeSwitcher();
+      stageView.classList.remove('open');
+      portalView.style.display = 'flex';
+      gameFrame.src = 'about:blank';
+      currentGame = null;
+    }
+
+    function openSwitcher() {
+      if (!stageView.classList.contains('open')) return;
+      renderSwitcherList();
+      switcherDrawer.classList.add('open');
+    }
+
+    function closeSwitcher() {
+      switcherDrawer.classList.remove('open');
+    }
+
+    function renderSwitcherList() {
+      switcherList.innerHTML = '';
+      for (const game of GAMES) {
+        const isCurrent = currentGame && currentGame.id === game.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'switch-item' + (isCurrent ? ' current' : '');
+
+        btn.innerHTML = `
+          ${isCurrent ? '<span class="s-badge">Currently Playing</span>' : ''}
+          <span class="s-name">${game.title}</span>
+          <span class="s-meta">${game.category === 'mr' ? 'Mixed Reality' : 'VR Ready'} • ${game.url}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          if (isCurrent) {
+            closeSwitcher();
+          } else {
+            launchGame(game);
+          }
+        });
+
+        switcherList.appendChild(btn);
+      }
+    }
+
+    // =======================================================================
+    // EVENT LISTENERS (SEARCH, FILTERS, SWITCHER CONTROLS & HOTKEYS)
+    // =======================================================================
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderPortalCards();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCategory = btn.dataset.category;
+        renderPortalCards();
+      });
+    });
+
+    document.getElementById('switcher-fab').addEventListener('click', () => {
+      if (switcherDrawer.classList.contains('open')) {
+        closeSwitcher();
+      } else {
+        openSwitcher();
       }
     });
 
-    // Gizmo Axes Overlay
-    const origin = project(0, 0.35 + bob, 1.5, cw, ch);
-    const axX = project(1.9, 0.35 + bob, 1.5, cw, ch);
-    const axY = project(0, 2.25 + bob, 1.5, cw, ch);
-    const axZ = project(0, 0.35 + bob, 3.4, cw, ch);
-    if (origin && axX && axY && axZ) {
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(origin.x, origin.y); ctx.lineTo(axX.x, axX.y); ctx.stroke();
-      ctx.strokeStyle = '#10b981'; ctx.beginPath(); ctx.moveTo(origin.x, origin.y); ctx.lineTo(axY.x, axY.y); ctx.stroke();
-      ctx.strokeStyle = '#3b82f6'; ctx.beginPath(); ctx.moveTo(origin.x, origin.y); ctx.lineTo(axZ.x, axZ.y); ctx.stroke();
-    }
+    document.getElementById('btn-close-switcher').addEventListener('click', closeSwitcher);
+    document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
+    document.getElementById('btn-reload-game').addEventListener('click', () => {
+      if (!currentGame) return;
+      const target = currentGame;
+      closeSwitcher();
+      gameFrame.src = 'about:blank';
+      requestAnimationFrame(() => {
+        gameFrame.src = target.url;
+      });
+    });
 
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
+    switcherDrawer.addEventListener('click', (e) => {
+      if (e.target === switcherDrawer) closeSwitcher();
+    });
 
-// 2. Portal "Made By You" Management
-const PORTAL_STORAGE_KEY = 'gridless_portal_games_v2';
-
-function getSavedPortalGames() {
-  try {
-    return JSON.parse(localStorage.getItem(PORTAL_STORAGE_KEY) || '[]');
-  } catch (e) {
-    return [];
-  }
-}
-
-function renderMadeByYou() {
-  const grid = document.getElementById('madeByYouGrid');
-  const games = getSavedPortalGames();
-  if (!games.length) {
-    grid.innerHTML = `
-      <div class="empty-state">
-        <div style="font-size:32px; margin-bottom:8px;">🎮</div>
-        <strong style="color:var(--text-0); display:block; margin-bottom:4px;">No saved portal games yet</strong>
-        <span style="font-size:13px;">Open the 3D Editor and click <strong>"Save to Portal"</strong> to publish your creation right here.</span>
-      </div>`;
-    return;
-  }
-
-  grid.innerHTML = games.map((g, idx) => `
-    <article class="card">
-      <div class="card-thumb">
-        <div class="grid-bg"></div>
-        <span class="card-badge">${escapeHtml(g.mode || '3D Level')}</span>
-        <span class="card-fps">${g.actorCount || 0} Actors</span>
-        <span style="position:relative; z-index:1;">🕹️</span>
-      </div>
-      <div class="card-body">
-        <div class="card-title">${escapeHtml(g.title || 'Untitled World')}</div>
-        <div class="card-desc">${escapeHtml(g.description || 'Custom 3D game created in Gridless UEFN Editor.')}</div>
-        <div class="card-meta">
-          <span>By <strong>${escapeHtml(g.creator || 'You')}</strong></span>
-          <div class="card-actions">
-            <button class="btn btn-danger btn-sm" title="Delete" onclick="deletePortalGame(${idx})">🗑️</button>
-            <button class="btn btn-sm" onclick="editPortalGame(${idx})">🛠 Edit</button>
-            <button class="btn btn-primary btn-sm" onclick="playPortalGame(${idx})">▶ Play</button>
-          </div>
-        </div>
-      </div>
-    </article>
-  `).join('');
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[s]));
-}
-
-function playPortalGame(idx) {
-  const games = getSavedPortalGames();
-  const game = games[idx];
-  if (!game || !game.html) return;
-  openPlayerWithHtml(game.title || 'Custom Game', game.html);
-}
-
-function editPortalGame(idx) {
-  const games = getSavedPortalGames();
-  const game = games[idx];
-  if (!game || !game.projectJson) {
-    alert('This entry only contains compiled HTML and cannot be reopened in the editor.');
-    return;
-  }
-  localStorage.setItem('gridless_editor_load_project', JSON.stringify(game.projectJson));
-  window.location.href = 'editor.html?load=portal';
-}
-
-function deletePortalGame(idx) {
-  if (!confirm('Remove this game from Made By You?')) return;
-  const games = getSavedPortalGames();
-  games.splice(idx, 1);
-  localStorage.setItem(PORTAL_STORAGE_KEY, JSON.stringify(games));
-  renderMadeByYou();
-}
-
-function handleQuickLoad(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const content = reader.result;
-    if (file.name.endsWith('.json')) {
-      localStorage.setItem('gridless_editor_load_project', content);
-      window.location.href = 'editor.html?load=portal';
-    } else {
-      openPlayerWithHtml(file.name.replace(/\.html$/i, ''), content);
-    }
-  };
-  reader.readAsText(file);
-}
-
-// 3. Built-in Playable Demos (Self-contained mini-games)
-function launchBuiltInDemo(type) {
-  if (type === 'dino') {
-    openPlayerWithHtml('3D Dino Runner', buildDinoRunnerHtml());
-  } else {
-    window.location.href = 'editor.html?preset=' + encodeURIComponent(type) + '&autoplay=1';
-  }
-}
-
-function openPlayerWithHtml(title, htmlString) {
-  const overlay = document.getElementById('playerOverlay');
-  const frame = document.getElementById('gameFrame');
-  document.getElementById('playerTitle').textContent = title;
-  const blob = new Blob([htmlString], { type: 'text/html' });
-  frame.src = URL.createObjectURL(blob);
-  overlay.classList.add('active');
-}
-
-function closePlayer() {
-  const overlay = document.getElementById('playerOverlay');
-  const frame = document.getElementById('gameFrame');
-  frame.src = 'about:blank';
-  overlay.classList.remove('active');
-}
-
-function toggleFullscreen() {
-  const el = document.getElementById('playerOverlay');
-  if (!document.fullscreenElement) {
-    el.requestFullscreen?.();
-  } else {
-    document.exitFullscreen?.();
-  }
-}
-
-function openPublishModal() {
-  document.getElementById('publishModal').classList.add('active');
-}
-function closePublishModal() {
-  document.getElementById('publishModal').classList.remove('active');
-}
-
-function buildDinoRunnerHtml() {
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>3D Dino Runner</title>
-  <style>body{margin:0;overflow:hidden;background:#090d16;font-family:sans-serif;color:#fff}
-  #hud{position:fixed;top:16px;left:16px;font-size:18px;font-weight:800;background:rgba(0,0,0,.5);padding:10px 16px;border-radius:8px}
-  #msg{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.7);font-size:28px;font-weight:900;text-align:center}
-  </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script></head><body>
-  <div id="hud">SCORE: <span id="sc">0</span></div>
-  <div id="msg">GAME OVER<br><span style="font-size:16px;font-weight:400">Press Space or R to Restart</span></div>
-  <script>
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);scene.fog=new THREE.Fog(0x0b1220,18,65);
-  const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,80);cam.position.set(0,4.2,8);cam.lookAt(0,1.2,-6);
-  const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
-  scene.add(new THREE.HemisphereLight(0x7dd3fc,0x1e293b,1.1));const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(6,12,8);scene.add(dl);
-  const ground=new THREE.Mesh(new THREE.BoxGeometry(10,1,120),new THREE.MeshStandardMaterial({color:0x1e293b}));ground.position.set(0,-0.5,-45);scene.add(ground);
-  const grid=new THREE.GridHelper(100,40,0x38bdf8,0x1e3a5f);grid.position.z=-40;scene.add(grid);
-  const player=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.2,0.9),new THREE.MeshStandardMaterial({color:0x10b981}));player.position.set(0,0.6,0);scene.add(player);
-  let lane=0,vy=0,grounded=true,dead=false,score=0,speed=18,spawnT=0;const obs=[];
-  const obsGeo=new THREE.BoxGeometry(1.1,1.3,1.1),obsMat=new THREE.MeshStandardMaterial({color:0xef4444});
-  addEventListener('keydown',e=>{
-    if(dead&&(e.code==='Space'||e.code==='KeyR')){obs.forEach(o=>scene.remove(o));obs.length=0;dead=false;score=0;speed=18;lane=0;player.position.set(0,0.6,0);document.getElementById('msg').style.display='none';return;}
-    if((e.code==='ArrowLeft'||e.code==='KeyA')&&lane>-1)lane--;
-    if((e.code==='ArrowRight'||e.code==='KeyD')&&lane<1)lane++;
-    if((e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')&&grounded){vy=11.5;grounded=false;}
-  });
-  addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-  let last=performance.now();
-  function loop(now){
-    const dt=Math.min((now-last)/1000,0.05);last=now;
-    if(!dead){
-      score+=dt*15;speed+=dt*0.35;document.getElementById('sc').textContent=Math.floor(score);
-      player.position.x+=(lane*2.4-player.position.x)*Math.min(1,dt*14);
-      if(!grounded){vy-=28*dt;player.position.y+=vy*dt;if(player.position.y<=0.6){player.position.y=0.6;vy=0;grounded=true;}}
-      grid.position.z=(grid.position.z+speed*dt)%2.5;
-      spawnT-=dt;if(spawnT<=0){spawnT=Math.max(0.45,1.25-speed*0.015);const m=new THREE.Mesh(obsGeo,obsMat);m.position.set((Math.floor(Math.random()*3)-1)*2.4,0.65,-65);scene.add(m);obs.push(m);}
-      for(let i=obs.length-1;i>=0;i--){
-        const o=obs[i];o.position.z+=speed*dt;
-        if(Math.abs(o.position.x-player.position.x)<0.85&&Math.abs(o.position.z-player.position.z)<0.85&&player.position.y<1.35){dead=true;document.getElementById('msg').style.display='grid';}
-        if(o.position.z>10){scene.remove(o);obs.splice(i,1);}
+    window.addEventListener('keydown', (e) => {
+      if (!stageView.classList.contains('open')) return;
+      if (e.key === 'Tab' || e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        if (switcherDrawer.classList.contains('open')) closeSwitcher();
+        else openSwitcher();
+      } else if (e.key === 'Escape' && switcherDrawer.classList.contains('open')) {
+        closeSwitcher();
       }
-    }
-    ren.render(scene,cam);requestAnimationFrame(loop);
-  }requestAnimationFrame(loop);<\/script></body></html>`;
-}
+    });
 
-renderMadeByYou();
-</script>
-
+    renderPortalCards();
+  </script>
 
 </body></html>

@@ -654,7 +654,23 @@
       flex: 0 0 305px;
     }
   }
+
+/* ===== Makeover ===== */
+:root{--bg:#0d1030;--bg-elevated:#151a45;--card:#181d4a;--card-hover:#222862;--accent:#ff6a2b;--accent-dim:rgba(255,106,43,.16);--accent-glow:rgba(255,106,43,.45);--muted:#b4b9de;--radius-lg:8px;--radius-md:8px;--radius-sm:4px}
+body::before{background:linear-gradient(180deg,#2a1c63 0,var(--bg) 620px)}
+.topbar{background:rgba(13,16,48,.85);border-bottom:3px solid var(--accent)}
+.brand,.hero-title,.section-title,.card-title{font-family:"Big Shoulders Display",Impact,sans-serif;letter-spacing:0}
+.brand{font-size:1.9rem;font-weight:900}
+.hero{min-height:min(74vh,640px);margin-top:24px;box-shadow:0 30px 70px -30px var(--accent-glow)}
+.hero-title{font-size:clamp(4rem,12vw,9.5rem);line-height:.9;font-weight:900}
+.section-title{font-size:2.6rem;font-weight:900}
+.card-title{font-size:1.7rem;font-weight:800}
+.games-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:24px}
+.game-card{border-width:2px}
+.game-card:not(.is-soon){border-color:var(--accent)}
+.btn-play{color:#14100e}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -675,6 +691,7 @@
         <button class="pill active" data-filter="all">All Games</button>
         <button class="pill" data-filter="offroad">Off-Road</button>
         <button class="pill" data-filter="drift">Drift</button>
+        <button class="pill" data-filter="racing">F1</button>
         <button class="pill" data-filter="bikes">Bikes</button>
         <button class="pill" data-filter="flight">Flight</button>
         <button class="pill" data-filter="water">Water</button>
@@ -935,7 +952,7 @@ const GAMES = [
     status: "live",
     artStyle: "desert",
     // Set this to your Dustbound HTML file path or URL (e.g., "./dustbound.html")
-    url: ""
+    url: "https://dustbound.robo-void.workers.dev/"
   },
   {
     id: "drift-game",
@@ -943,9 +960,9 @@ const GAMES = [
     subtitle: "Touge & street sliding physics",
     category: "drift",
     tag: "Drift",
-    status: "soon",
+    status: "live",
     artStyle: "drift",
-    url: ""
+    url: "https://drift-game.robo-void.workers.dev/"
   },
   {
     id: "wheelie-bike-game",
@@ -955,6 +972,26 @@ const GAMES = [
     tag: "Bikes",
     status: "soon",
     artStyle: "wheelie",
+    url: ""
+  },
+  {
+    id: "f1",
+    title: "F1 Game",
+    subtitle: "Open-wheel circuit racing",
+    category: "racing",
+    tag: "F1",
+    status: "soon",
+    artStyle: "f1",
+    url: ""
+  },
+  {
+    id: "mtb",
+    title: "MTB Game",
+    subtitle: "Downhill trails, jumps and tricks",
+    category: "bikes",
+    tag: "Bikes",
+    status: "soon",
+    artStyle: "mtb",
     url: ""
   },
   {
@@ -982,6 +1019,30 @@ const GAMES = [
 // ============================================================================
 // 2. STATIC PROCEDURAL COVER GENERATOR (Renders once into crisp static PNGs)
 // ============================================================================
+function extraCover(style) {
+  const c = document.createElement("canvas"); c.width = 960; c.height = 540;
+  const x = c.getContext("2d");
+  const box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  const dot = (col, a, b, r) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
+  const poly = (col, pts) => { x.fillStyle = col; x.beginPath(); pts.forEach(p => x.lineTo(...p)); x.fill(); };
+  if (style === "f1") {
+    box("#232b55", 0, 0, 960, 540); box("#3a3f47", 0, 300, 960, 240);
+    for (let i = 0; i < 16; i++) box(i % 2 ? "#fff" : "#e10600", i * 60, 300, 60, 24);
+    poly("#e10600", [[230,400],[400,330],[540,330],[720,400]]);
+    box("#111", 200, 335, 60, 75); box("#e10600", 690, 405, 100, 16);
+    [310, 640].forEach(a => { dot("#0a0a0a", a, 420, 52); dot("#aaa", a, 420, 18); });
+  } else {
+    box("#f08a4b", 0, 0, 960, 540); dot("#ffd9a0", 730, 130, 60);
+    poly("#4b3a6e", [[0,360],[250,140],[520,360]]); poly("#2f2a52", [[300,400],[640,170],[960,400]]);
+    poly("#1d3b2f", [[0,330],[960,490],[960,540],[0,540]]);
+    x.strokeStyle = "#111"; x.lineWidth = 12; x.lineJoin = "round";
+    [[390,300],[570,330]].forEach(([a,b]) => { x.beginPath(); x.arc(a, b, 58, 0, 7); x.stroke(); });
+    x.beginPath(); [[390,300],[455,235],[550,250],[480,315],[390,300]].forEach(p => x.lineTo(...p));
+    x.moveTo(570,330); x.lineTo(540,215); x.lineTo(575,205); x.moveTo(480,315); x.lineTo(445,215); x.stroke();
+  }
+  return c.toDataURL();
+}
+
 function generateStaticCover(style, width = 960, height = 540) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -1346,7 +1407,7 @@ function generateStaticCover(style, width = 960, height = 540) {
 // Pre-render static images once on load
 const COVER_IMAGES = {};
 GAMES.forEach(g => {
-  COVER_IMAGES[g.id] = generateStaticCover(g.artStyle, 960, 540);
+  COVER_IMAGES[g.id] = (g.artStyle === "f1" || g.artStyle === "mtb") ? extraCover(g.artStyle) : generateStaticCover(g.artStyle, 960, 540);
 });
 
 // Set Hero static artwork
